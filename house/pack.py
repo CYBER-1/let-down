@@ -45,6 +45,11 @@ def main():
         if (grown > 1e5).all():
             break
         grid = np.where(grid > 1e5, grown, grid)
+    # Without edges, or trees and candy canes would tear when you look past them. A gentle curve is enough to make the house move rightly.
+    grid = np.minimum(grid, 26).astype(np.float32)
+    for _ in range(2):
+        grid = cv2.blur(grid, (49, 49), borderType=cv2.BORDER_REPLICATE)
+    grid, nx, ny = grid[::4, ::4], (nx + 3) // 4, (ny + 3) // 4
     code = np.clip(grid * 1000, 0, 65535).astype(np.uint16)
     Image.fromarray(np.dstack([code >> 8, code & 255, np.zeros_like(code)]).astype(np.uint8)).save(to / "far.png", optimize=True)
 

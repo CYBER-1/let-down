@@ -1,0 +1,26 @@
+# Sources
+
+**Program, drawings, sounds, words.** Written with Claude Code in December 2026 for Fly.io's 12 Days of Hack-mas. No
+picture, sound or figure was taken from elsewhere or made by an image or sound generator. The page's sounds are computed
+while you listen (`site/sound.js`).
+
+**The house and Gary's portrait** are models built by the programs in `house/` and drawn with
+[Blender](https://www.blender.org) 5.3.
+
+**The tune** is "Deck the Halls", from the old Welsh tune "Nos Galan". It is in the public domain.
+
+**Fonts**, all under the SIL Open Font License:
+
+- Bagel Fat One, JAMO
+- Barlow Condensed and Barlow Semi Condensed, Jeremy Tribby
+- Gochi Hand, Huerta Tipográfica
+
+**The film** also uses recordings of real instruments from
+[VS Chamber Orchestra: Community Edition](https://github.com/sgossner/VSCO-2-CE) and
+[VCSL](https://github.com/sgossner/VCSL) by Versilian Studios, both CC0, and a computer voice for Gary,
+[Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). A listening model,
+[Audiobox Aesthetics](https://github.com/facebookresearch/audiobox-aesthetics) (Meta, CC BY 4.0), rated drafts of voice
+and music.
+
+**The model** Gary uses by default is [gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) by OpenAI (Apache 2.0),
+reached through OpenRouter.

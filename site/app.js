@@ -2,6 +2,7 @@
 
 import { airAt, stance, daysDown, DAY } from './air.js';
 import { Yard } from './lawn/yard.js';
+import { Plain } from './lawn/plain.js';
 import { Noise } from './sound.js';
 import { ART, burst, gauge, bellows, socket, bars } from './art.js';
 
@@ -344,15 +345,15 @@ export async function start() {
   if (neighbor) { $('#told').hidden = $('#corner').hidden = true; }
   hang();
   const canvas = $('#yard'), size = () => { yard.size(innerWidth, innerHeight); yard.foot = (innerHeight - $('#told').offsetTop + 76) / innerHeight; for (const s of signs.values()) s.w = s.h = undefined; if (near) { yard.frame(room()); yard.closeup(near); } else yard.overview(steer); };
-  try { yard = new Yard(canvas, { dots: q.has('dots') ? +q.get('dots') : undefined, workers: q.has('workers') ? +q.get('workers') : undefined, still: calm.matches }); yard.size(innerWidth, innerHeight); await yard.build(new URL('./', import.meta.url).href); } catch (e) { console.error(e); body.classList.add('plain'); body.classList.remove('dark'); gary.say('Your computer can’t draw the lawn. The boxes still work.', { stay: 12 }); return; }
+  try { yard = new Yard(canvas, { dots: q.has('dots') ? +q.get('dots') : undefined, workers: q.has('workers') ? +q.get('workers') : undefined, still: calm.matches }); yard.size(innerWidth, innerHeight); await yard.build(new URL('./', import.meta.url).href); } catch (e) { console.warn(e.message); body.classList.add('plain'); yard = new Plain(); size(); }
   addEventListener('resize', size); size(); yard.overview(steer); yard.jump(); yard.lights([0, 0, 0, 0, 0.6]); hands(canvas);
   await Promise.all(lawn.up.map((p) => bring(p)));
-  if (!q.has('film')) run();
-  globalThis.lawnTest = { yard, lawn: () => lawn, open, shut, board, walk, garage, about, lightsOn, gary, place, breathe, chase, signs, noise, ready: true };
+  if (!q.has('film') && !body.classList.contains('plain')) run();
+  globalThis.lawnTest = { yard, lawn: () => lawn, renew: async () => { take(await api('lawn')); hang(); breathe(); }, open, shut, board, walk, garage, about, lightsOn, gary, place, breathe, chase, signs, noise, ready: true };
   if (q.has('film')) return;
   await lightsOn(); setInterval(breathe, 1000); await sleep(3.2);
   const flat = lawn.up.filter((p) => airAt(p, now()) < 0.12).length; if (near || walking) return;
-  gary.say(lawn.as === 'visitor' ? 'Evening. That’s Sam’s lawn. Everybody Sam ever said “I will” to.' : !lawn.up.length ? 'Nice empty lawn. Who’d you tell something lately?' : flat ? `${flat === 1 ? 'One' : flat} of them didn’t get up today.` : 'Everybody’s standing. Don’t get used to it.', { stay: 7 });
+  gary.say(body.classList.contains('plain') ? 'Your computer can’t draw the lawn. The signs still work.' : lawn.as === 'visitor' ? 'Evening. That’s Sam’s lawn. Everybody Sam ever said “I will” to.' : !lawn.up.length ? 'Nice empty lawn. Who’d you tell something lately?' : flat ? `${flat === 1 ? 'One' : flat} of them didn’t get up today.` : 'Everybody’s standing. Don’t get used to it.', { stay: 7 });
 }
 function run() {
   let last = performance.now(), slow = 0, n = 0;

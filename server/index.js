@@ -92,7 +92,7 @@ export function lawn({ data = process.env.LETDOWN_DATA ?? join(HERE, 'data'), zo
       y.book.write('sent', { id: p.id, to, subject });
       return { sent: true };
     },
-    async down(y, { id }) { const p = one(y, id); if (p.state !== 'up') throw bad(409, 'Already down.'); const says = byHeart('down', { who: p.who }); y.book.write('down', { id: p.id, line: says }); return { line: says }; },
+    async down(y, { id }) { const p = one(y, id); if (p.state !== 'up') throw bad(409, 'Already down.'); const says = byHeart('gone', { who: p.who }); y.book.write('down', { id: p.id, line: says }); return { line: says }; },
     async change(y, { id, who, what, day }) {
       const p = one(y, id), to = {};
       if (who !== undefined) to.who = say(who, 28);

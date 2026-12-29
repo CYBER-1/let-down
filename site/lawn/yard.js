@@ -72,13 +72,23 @@ export class Yard {
 
   // ---- camera. `room`: the part of the window that no panel covers, [left, top, right, bottom] from 0 to 1.
   // `foot`: how much of the window's height the line at the bottom covers, with one row of signs above it. The camera
-  // looks lower when they would not fit
+  // looks lower when they would not fit, and steps back until the letters on the roof fit too
   frame(room = [0, 0, 1, 1]) { this.room = room; }
-  overview(x = 0) { const wide = this.aspect > 1; const aside = wide ? this.aside ?? 0.75 : 0, far = (wide ? 11.8 : 9.4) - 1.62, high = (2 * Math.tan(0.3) * far) / Math.min(1, this.aspect), lift = Math.max(0, Math.min(1.35, (wide ? 1.96 : 1.83) - high * (0.5 - (this.foot ?? 0)))); this.goal = { ...this.goal, x: x + aside, y: wide ? 2.35 : 2.2, z: wide ? 11.8 : 9.4, tx: x * 0.92 + aside, ty: (wide ? 1.9 : 1.75) - lift, tz: 0, fov: 0.6 }; this.near = null; }
+  overview(x = 0) {
+    const wide = this.aspect > 1, aside = wide ? this.aside ?? 0.75 : 0, y = wide ? 2.35 : 2.2, half = Math.tan(0.3) / Math.min(1, this.aspect), foot = this.foot ?? 0;
+    let z = wide ? 11.8 : 9.4, tilt = 0;
+    for (; ; z += 0.1) {
+      tilt = Math.min(Math.atan(((wide ? 1.9 : 1.75) - y) / z), Math.atan((1 - 2 * foot) * half) - Math.atan(y / (z - 1.62)));
+      if (!wide || z > 14.5 || Math.atan((7.45 - y) / (z + 7)) - tilt < Math.atan(0.97 * half)) break;
+    }
+    this.goal = { ...this.goal, x: x + aside, y, z, tx: x * 0.92 + aside, ty: y + z * Math.tan(tilt), tz: 0, fov: 0.6 }; this.near = null;
+  }
   closeup(id) {
     const s = this.stands.get(id); if (!s) return; this.near = id;
-    const [x, z] = s.at, [l, t, r, b] = this.room ?? [0, 0, 1, 1], free = Math.min((r - l) * this.aspect * 1.15, (b - t)), tall = Math.max(1.15, Math.min(2.45, s.high)), far = (tall + 0.42) / Math.max(0.3, free) / (2 * Math.tan(0.24)), high = far * Math.tan(0.24) * 2;
-    this.goal = { ...this.goal, x: x * 0.96 - ((l + r) / 2 - 0.5) * high * this.aspect, y: 0.75 + tall * 0.3, z: z + far, tx: x - ((l + r) / 2 - 0.5) * high * this.aspect, ty: tall * 0.49 + ((t + b) / 2 - 0.5) * high, tz: z, fov: 0.48 };
+    const [x, z] = s.at, [l, t, r, b] = this.room ?? [0, 0, 1, 1], free = Math.min((r - l) * this.aspect * 1.15, (b - t)), top = Math.max(s.high, s.want * 2.3);
+    // Room for somebody who is on the way up, and a look from above at somebody who is down
+    const tall = Math.max(1.55, Math.min(2.45, top)), low = Math.max(0, Math.min(1, (1.7 - top) / 1.3)), far = (tall + 0.42) / Math.max(0.3, free) / (2 * Math.tan(0.24)), high = far * Math.tan(0.24) * 2;
+    this.goal = { ...this.goal, x: x * 0.96 - ((l + r) / 2 - 0.5) * high * this.aspect, y: 0.75 + tall * 0.3 + 1.25 * low, z: z + far, tx: x - ((l + r) / 2 - 0.5) * high * this.aspect, ty: tall * 0.49 * (1 - low) + 0.3 * low + ((t + b) / 2 - 0.5) * high, tz: z, fov: 0.48 };
   }
   jump() { for (const k of ['x', 'y', 'z', 'tx', 'ty', 'tz', 'fov']) { this.at[k] = this.goal[k]; this.at.v[k] = 0; } }
 

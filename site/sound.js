@@ -5,13 +5,14 @@ export class Noise {
 
   wake() {
     if (!this.on) return false;
-    if (!this.a) {
-      const a = (this.a = new (window.AudioContext || window.webkitAudioContext)()), n = a.sampleRate * 2, b = (this.hiss = a.createBuffer(1, n, a.sampleRate)), d = b.getChannelData(0);
-      let last = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; last = 0.97 * last + 0.03 * w; d[i] = w * 0.5 + last * 3; }
-      this.out = a.createDynamicsCompressor(); this.out.threshold.value = -16; this.out.ratio.value = 5; this.main = a.createGain(); this.main.gain.value = 0.8; this.main.connect(this.out).connect(a.destination);
-    }
+    if (!this.a) this.build(new (window.AudioContext || window.webkitAudioContext)());
     if (this.a.state === 'suspended') this.a.resume();
     return true;
+  }
+  build(a) {
+    const n = (this.a = a).sampleRate * 2, b = (this.hiss = a.createBuffer(1, n, a.sampleRate)), d = b.getChannelData(0);
+    let last = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; last = 0.97 * last + 0.03 * w; d[i] = w * 0.5 + last * 3; }
+    this.out = a.createDynamicsCompressor(); this.out.threshold.value = -16; this.out.ratio.value = 5; this.main = a.createGain(); this.main.gain.value = 0.8; this.main.connect(this.out).connect(a.destination);
   }
   toggle(n) { this.on = !this.on; try { localStorage.setItem('lawn-sound', this.on ? 'on' : 'off'); } catch { /* private window */ } if (this.on) { this.wake(); this.main.gain.value = 0.8; this.click(); this.blowers(n); this.carol(); } else if (this.a) { this.main.gain.setTargetAtTime(0, this.a.currentTime, 0.05); this.a.suspend?.(); } }
 
@@ -46,7 +47,7 @@ export class Noise {
   // Gary, heard through a fence: one low hum for a word
   mumble(text) { if (!this.wake()) return; let t = this.t; text.split(/\s+/).slice(0, 16).forEach((w, i, l) => { const f = 92 + ((w.length * 13) % 24) - (i / l.length) * 14, long = 0.07 + Math.min(0.1, w.length * 0.013); this.tone(t, long, { from: f * 1.08, to: f * 0.94, type: 'sawtooth', loud: 0.055, rise: 0.015 }); this.puff(t, long, { from: 420 + (w.charCodeAt(0) % 9) * 40, q: 4, loud: 0.1, rise: 0.015 }); t += long + 0.045 + (/[.,]$/.test(w) ? 0.17 : 0); }); }
 
-  // The kind of chip that sits in a greeting card. "Deck the Halls", a Welsh tune of the 16th century
+  // The kind of chip that sits in a greeting card. "Deck the Halls", an old Welsh tune
   chip(t, long, f) { const a = this.a, o = a.createOscillator(), g = a.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.05, t); g.gain.setValueAtTime(0.05, t + long * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + long); o.connect(g).connect(this.main); o.start(t); o.stop(t + long + 0.02); }
   carol() {
     if (!this.wake()) return; const D = { F: 698.46, G: 783.99, A: 880, B: 932.33, C: 1046.5, c: 523.25, d: 587.33, e: 659.25, D: 1174.66 }, one = 'C3 B1 A2 G2 F2 G2 A2 F2 G1 A1 B1 G1 A3 G1 F2 e2 F4', b = 0.13; let t = this.t + 0.4;

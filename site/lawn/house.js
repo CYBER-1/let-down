@@ -4,8 +4,8 @@
 import { program, texture, buffer } from './gl.js';
 
 const RELIEF = [`
-layout(location=0) in vec2 at; layout(location=1) in vec2 deep; uniform mat4 view; uniform vec4 frame; uniform float near; out vec2 uv; out vec3 W;
-void main() { uv = at; float far = mix(deep.x, deep.y, near); vec2 t = vec2(mix(frame.x, frame.y, at.x), mix(frame.w, frame.z, at.y)); W = vec3(t.x * far, 1.7 + t.y * far, 9. - far); gl_Position = view * vec4(W, 1.); }`, `
+layout(location=0) in vec2 at; layout(location=1) in float far; uniform mat4 view; uniform vec4 frame; out vec2 uv; out vec3 W;
+void main() { uv = at; vec2 t = vec2(mix(frame.x, frame.y, at.x), mix(frame.w, frame.z, at.y)); W = vec3(t.x * far, 1.7 + t.y * far, 9. - far); gl_Position = view * vec4(W, 1.); }`, `
 in vec2 uv; in vec3 W; layout(location=0) out vec4 dot0;
 uniform sampler2D a, b, c, d, e; uniform float power[5]; uniform float time, near;
 vec3 light(vec4 t) { vec3 y = min(t.rgb * t.rgb, .982); return y / (1. - y); }
@@ -26,14 +26,6 @@ void main() {
   dot0 = vec4(min(x, 9.) * seen, seen);
 }`];
 
-// The same distances without edges. Trees and candy canes tear when you look past them from close by; on this version nothing does.
-function smooth(from, nx, ny, r) {
-  let a = Float32Array.from(from, (v) => Math.min(v, 26)), b = new Float32Array(nx * ny);
-  const line = (src, to, n, step, many, next) => { for (let m = 0; m < many; m++) { const s = m * next; let sum = 0; for (let i = -r; i <= r; i++) sum += src[s + Math.min(n - 1, Math.max(0, i)) * step]; for (let i = 0; i < n; i++) { to[s + i * step] = sum / (2 * r + 1); sum += src[s + Math.min(n - 1, i + r + 1) * step] - src[s + Math.max(0, i - r) * step]; } } };
-  for (let k = 0; k < 2; k++) { line(a, b, nx, 1, ny, nx); line(b, a, ny, nx, nx, 1); }
-  return a;
-}
-
 export class House {
   static async load(gl, from) {
     const about = await (await fetch(`${from}/house.json`)).json();
@@ -50,12 +42,10 @@ export class House {
     this.lawn = texture(gl, { width: lawn.width, height: lawn.height, data: lawn });
     const c = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(far.width, far.height) : Object.assign(document.createElement('canvas'), { width: far.width, height: far.height }), g = c.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
     g.drawImage(far, 0, 0);
-    const px = g.getImageData(0, 0, far.width, far.height).data, { nx, ny } = about, data = new Float32Array(nx * ny * 4), index = [], deep = new Float32Array(nx * ny);
-    for (let k = 0; k < nx * ny; k++) deep[k] = Math.max(1, (px[4 * k] * 256 + px[4 * k + 1]) / 1000);
-    const flat = smooth(deep, nx, ny, Math.round(nx / 16));
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; data.set([i / (nx - 1), j / (ny - 1), deep[k], flat[k]], 4 * k); if (i && j) index.push(k - nx - 1, k - nx, k, k - nx - 1, k, k - 1); }
+    const px = g.getImageData(0, 0, far.width, far.height).data, { nx, ny } = about, data = new Float32Array(nx * ny * 3), index = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; data.set([i / (nx - 1), j / (ny - 1), (px[4 * k] * 256 + px[4 * k + 1]) / 1000], 3 * k); if (i && j) index.push(k - nx - 1, k - nx, k, k - nx - 1, k, k - 1); }
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
-    buffer(gl, data); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+    buffer(gl, data); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 12, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 12, 8);
     buffer(gl, new Uint32Array(index), gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null);
     this.count = index.length;
   }

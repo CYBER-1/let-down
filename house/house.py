@@ -444,7 +444,6 @@ def scene():
         tube("boot", [c, c + Vector((0.02, -0.02, 0.24)), c + Vector((0.05, -0.30, 0.34))], 0.14, black)
     for i, (x, col) in enumerate(((-3.15, "red"), (-0.75, "green"), (2.75, "blue"), (5.15, "red"))):
         window(x, 4.42, 1.12, 1.35, 11.5, [0, 0.12, 0.02, 0.2][i], [4.2, 2.2, 5.0, 3.0][i], col)
-    box("vent", (0.55, 11.44, 4.0), (1.45, 11.5, 4.9), trim)
 
     # Porch
     box("porch-floor", (-4.5, 9.55, 0.0), (6.5, 11.5, 0.42), principled("boards", (0.28, 0.24, 0.21), 0.7))

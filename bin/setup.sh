@@ -4,8 +4,8 @@
 #   bin/setup.sh <organization> [name of the Sprite] [your time zone] [your first name]
 #   bin/setup.sh personal lawn America/Los_Angeles Robin
 #
-# Afterwards connect a model, and if you like your mail and Box, in the Fly.io dashboard (README, "Connect"). No key is
-# ever copied to the machine.
+# Afterwards connect a model in the Fly.io dashboard, and if you like a mailbox for Gary and Box (README, "Connect"). No
+# key is ever copied to the machine.
 set -eu
 ORG=${1:?which organization? See: fly orgs list}; NAME=${2:-lawn}; ZONE=${3:-America/Los_Angeles}; OWNER=${4:-}
 HERE=$(cd "$(dirname "$0")/.." && pwd)

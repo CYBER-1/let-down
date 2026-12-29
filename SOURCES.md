@@ -22,7 +22,8 @@ while you listen (`site/sound.js`).
 [Audiobox Aesthetics](https://github.com/facebookresearch/audiobox-aesthetics) (Meta, CC BY 4.0), rated drafts of voice
 and music.
 
-**The model** Gary uses depends on the connector. On the lawn of the contest it is Google's Gemini on its free plan: 3.5
-Flash-Lite, and other small models of the same family when that one has had enough. Offline he was tried out with
-[gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) by OpenAI (Apache 2.0). No model is connected in the film: what Gary says there are the lines he knows by heart
-(`server/lines.js`), which he also uses on the page when no model answers.
+**The model** Gary uses depends on the connector. On the lawn of the contest it is Google's Gemini on its free plan: 3.8
+Flash on his morning walks and 3.5 Flash-Lite at the fence, with other small models of the same family when one of them
+has had enough. Offline he was tried out with [gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) by OpenAI (Apache
+2.0). No model is connected in the film: what Gary says there are the lines he knows by heart (`server/lines.js`), which
+he also uses on the page when no model answers.

@@ -14,7 +14,7 @@ export const ACTS = [
   [25.4, 'button', 'I did something else'], [26.4, 'type', '#did', 'Bought the roller. Seven dollars.'], [29.1, 'button', 'Tell Gary'],
   [31.5, 'press', '.step'], [32.5, 'press', '.step'], [32.9, 'label', 'Only what you really did puts air back.', 3.4],
   [36.4, 'press', '#box .shut'], [37.3, 'type', '#promise', 'Lucia I’d build her a shelf by Saturday'], [40.2, 'press', '#told button'],
-  [46.6, 'morning'], [46.7, 'press', '#to-board'], [47.5, 'press', '#board .go'], [48.1, 'label', 'Every morning he reads the mail you sent.', 4.2],
+  [46.6, 'morning'], [46.7, 'press', '#to-board'], [47.5, 'press', '#board .go'], [48.1, 'label', 'Every morning he reads the mail you copied him on.', 4.2],
   // The walk is longer than this. Two pieces of it are left out: Dad's roller again, and a pie for Aunt Rosa
   [53.9, 'skip', 6.6], [64.2, 'skip', 6.7],
   [68.9, 'press', '#board .shut'], [69.7, 'sign', 'Tom'], [71.1, 'button', 'Let them down gently'], [72.1, 'type', '#why', 'My back is out. My cousin Luis has a truck.'], [75.0, 'button', 'Write it'],

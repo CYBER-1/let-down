@@ -115,7 +115,8 @@ else's lawn.
 
 - Gary's judgment is a small model's judgment. "Something's wrong here" on every box lets you correct him.
 - The people and letters of the sample lawn are made up, and the page says so.
-- AgentMail and Box have only been tried with the pretend ones of the tests, not yet with real accounts.
+- Gary’s mailbox has been tried for real: on December 29 a letter reached him on Bcc after three seconds, and he hung up
+  both promises in it. Box has only been tried with the pretend one of the tests.
 - A lawn holds fourteen people. If you have promised more than that, take somebody down gently first.
 
 Made with Claude Code. Fonts and other sources are in [SOURCES.md](SOURCES.md). MIT License.

@@ -40,7 +40,7 @@ export class Mail {
     if (his) return his.inbox_id;
     let problem;
     for (const username of ['gary.next.door', `gary.next.door.${randomInt(100, 1000)}`, undefined]) {   // the first one may be taken
-      try { return (await this.call('inboxes', { method: 'POST', json: { username, display_name: 'Gary, next door', client_id: 'let-down-gary' } })).inbox_id; } catch (e) { problem = e; }
+      try { return (await this.call('inboxes', { method: 'POST', json: { username, display_name: 'Gary next door', client_id: 'let-down-gary' } })).inbox_id; } catch (e) { problem = e; }
     }
     if (inboxes[0]) return inboxes[0].inbox_id;
     throw problem;

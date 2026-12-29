@@ -25,6 +25,7 @@ export async function fakeGateway({ providers = ['openrouter', 'agentmail', 'box
     if (provider === 'agentmail' && path === 'v0/inboxes') {
       if (req.method === 'POST') {
         const { username, display_name } = JSON.parse(raw), email = `${username}@mail.example`;
+        if (/[,<>@"]/.test(display_name)) return json({ name: 'ValidationError', message: 'Display name contains invalid character(s)' }, 400);   // the real one refuses a comma
         if (taken.includes(username) || narrow) return json({ name: 'IsTakenError' }, 403);
         inboxes.push({ inbox_id: email, email, display_name });
       }

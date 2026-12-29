@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Lab</title><style>html,body{margin:0;background:#000;height:100%}canvas{width:100vw;height:100vh;display:block}</style><canvas></canvas>
+<script type="module">
+import { Scene } from './lawn/scene.js'; import { figure } from './figure/people.js'; import { skin } from './figure/mesh.js'; import { load, Soft } from './figure/soft.js';
+const q = new URLSearchParams(location.search), list = JSON.parse(q.get('f') ?? '[{}]');
+await load('soft.wasm');
+const scene = new Scene(document.querySelector('canvas'), { dots: +(q.get('dots') ?? 1) }); scene.size(innerWidth, innerHeight); if (!q.has('bare')) await scene.build('house'); if (q.has('power')) scene.house.power = q.get('power').split(',').map(Number);
+const t0 = performance.now(), stands = [];
+list.forEach((d, i) => {
+  const shape = figure(d), s = skin(shape), soft = new Soft(s, { tall: shape.top, lean: d.lean ?? 0 }), f = scene.nylon.figure(shape, s), air = d.air ?? 1;
+  soft.settle(air, d.for ?? 4, [0.3, 0.1]); scene.nylon.move(f, soft.places, soft.normals, soft.slack);
+  const at = d.at ?? [(i - (list.length - 1) / 2) * 2.3, 0, 0], p = soft.places; let high = 0; for (let k = 1; k < p.length; k += 3) high = Math.max(high, p[k]);
+  const put = (v) => [v[0] * Math.cos(at[2]) + v[2] * Math.sin(at[2]) + at[0], v[1], v[2] * Math.cos(at[2]) - v[0] * Math.sin(at[2]) + at[1]];
+  const ropes = soft.ropes.map((r) => { const a = put([...p.subarray(3 * r.point, 3 * r.point + 3)]), b = put(r.stake), l = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); return [a, b, Math.sqrt(Math.max(0, r.long * r.long - l * l)) * 0.35]; });
+  stands.push({ figure: f, at, dust: d.dust ?? 0, light: d.light ?? 1, high, ropes });
+});
+const n = (k, d) => (q.get(k) ?? d).split(',').map(Number);
+scene.aim(n('eye', '0,1.5,8'), n('to', '0,1.15,0'), +(q.get('angle') ?? 0.62));
+scene.draw({ stands, time: 3 }); console.log('drawn in', Math.round(performance.now() - t0), 'ms', scene.gl.getError());
+document.body.dataset.ready = 1;
+</script>

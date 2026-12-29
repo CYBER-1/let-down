@@ -2,8 +2,10 @@
 // comes back as JSON that has been checked, or not at all.
 
 // Who writes, for each of the three: the first, and the others when it can't. LETDOWN_MODEL names another, or several with
-// commas between them. A Gemini key without billing costs nothing, and gives every model a small allowance of its own.
-const OPENROUTER = ['anthropic/claude-haiku-5.5', 'openai/gpt-oss-120b'], CLAUDE = 'claude-haiku-5-5', GEMINI = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
+// commas between them. A Gemini key without billing costs nothing, and gives every model a small allowance of its own. The
+// best one there takes the walks, where a second more doesn't matter; at the fence the quick one answers.
+const OPENROUTER = ['anthropic/claude-haiku-5.5', 'openai/gpt-oss-120b'], CLAUDE = 'claude-haiku-5-5';
+const GEMINI = { fence: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'], walk: ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'] };
 
 export class Brain {
   constructor(gateway, { model = process.env.LETDOWN_MODEL } = {}) { this.gateway = gateway; this.models = model ? model.split(',') : null; this.model = this.models?.[0]; this.used = 0; this.resting = new Map(); }
@@ -45,13 +47,13 @@ export class Brain {
     const body = { systemInstruction: { parts: [{ text: system }] }, generationConfig: { maxOutputTokens: most + 1500, thinkingConfig: { thinkingLevel: 'low' }, ...(json ? { responseMimeType: 'application/json' } : {}) } };
     if (tools) body.tools = [{ functionDeclarations: tools.map((t) => ({ name: t.name, description: t.about, parameters: t.takes })) }];
     let why = Object.assign(new Error('every model is resting'), { quiet: true });
-    for (const model of this.models ?? GEMINI) {
+    for (const model of this.models ?? GEMINI[tools ? 'walk' : 'fence']) {
       if (this.resting.get(model) > Date.now()) continue;
       try {
-        const r = await this.gateway.call(line, [`v1beta/models/${model}:generateContent`], { method: 'POST', json: { ...body, contents: toGemini(messages, model) }, timeout: 30e3 }), parts = r.candidates?.[0]?.content?.parts ?? [];
+        const r = await this.gateway.call(line, [`v1beta/models/${model}:generateContent`], { method: 'POST', json: { ...body, contents: toGemini(messages, model) }, timeout: tools ? 30e3 : 15e3 }), parts = r.candidates?.[0]?.content?.parts ?? [];
         return { text: parts.filter((p) => p.text && !p.thought).map((p) => p.text).join(''), calls: parts.filter((p) => p.functionCall).map(({ functionCall: c }, i) => ({ id: c.id ?? `call${i}`, name: c.name, args: c.args })), raw: { model, parts } };
       } catch (e) {
-        if (e.status && ![404, 429, 500, 503].includes(e.status)) throw e;
+        if (e.status && ![404, 429, 500, 502, 503].includes(e.status)) throw e;
         const said = Number(e.body?.match(/"retryDelay":\s*"([\d.]+)s"/)?.[1] ?? 0);
         this.resting.set(model, Date.now() + (e.status === 404 || /PerDay/.test(e.body ?? '') ? 36e5 : (said || 10) * 1000)); why = e;
       }

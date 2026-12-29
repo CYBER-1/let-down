@@ -52,8 +52,8 @@ export class Brain {
         return { text: parts.filter((p) => p.text && !p.thought).map((p) => p.text).join(''), calls: parts.filter((p) => p.functionCall).map(({ functionCall: c }, i) => ({ id: c.id ?? `call${i}`, name: c.name, args: c.args })), raw: { model, parts } };
       } catch (e) {
         if (e.status && ![404, 429, 500, 503].includes(e.status)) throw e;
-        const wait = Number(e.body?.match(/"retryDelay":\s*"([\d.]+)s"/)?.[1] ?? 60) * 1000;
-        this.resting.set(model, Date.now() + (e.status === 404 || /PerDay/.test(e.body ?? '') ? 36e5 : wait)); why = e;
+        const said = Number(e.body?.match(/"retryDelay":\s*"([\d.]+)s"/)?.[1] ?? 0);
+        this.resting.set(model, Date.now() + (e.status === 404 || /PerDay/.test(e.body ?? '') ? 36e5 : (said || 10) * 1000)); why = e;
       }
     }
     throw why;

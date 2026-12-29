@@ -10,7 +10,7 @@ import { dayOf, evening, parse, sew, weigh, whichDay } from './rules.js';
 const SOUNDS = ['Your dad’s been face-down since Tuesday. Just saying.', 'You can’t pump with a calendar.', 'Forty years of gas meters. That’s not pressure.', 'She’s got a slow leak. They all do.'];
 const HEARD = { 'Carol, bring back her ladder': 'Carol’s up. Taller than the ladder.', 'the choir, learn the alto part': 'A whole choir on one stake. Never seen it done.', 'Uncle Ray, visit him in May': 'Ray leaks slow. He’ll make it to May if nobody leans on him.', 'yourself, clean out the attic': 'You, seven feet, in nylon. The street’s been warned.' };
 const WEIGHED = { 'Been meaning to call the roofer.': ['wind', 'Meaning to. You could fill a blimp with that.'], 'Work has been crazy.': ['wind', 'Crazy at work. Quiet on the lawn.'], 'Left him a voicemail.': ['small', 'Voicemail. Half a phone call. I’ll take it.'], 'Wrote eleven of the twelve pages.': ['big', 'Eleven pages. It’s the twelfth that bites.'], 'The new lock is in and the door shuts.': ['done', 'Shuts. You can hear it from here.'], 'Gave her the quilt this morning.': ['done', 'Well. Somebody find the box.'] };
-const WROTE = { next: ['bring back Carol’s ladder, two weeks late, nothing done yet', { subject: 'Your ladder', body: 'Hi Carol,\n\nYour ladder is still in my garage. I said I’d bring it back and then I didn’t. Is your side gate open in the evenings?' }], down: ['visit Uncle Ray in May. The owner adds: I used up my vacation days', { subject: 'Not this May', body: 'Hi Ray,\n\nI won’t make it out to you in May. I used up my vacation days, and I should have told you sooner. I’m sorry.' }] };
+const WROTE = { next: ['bring back Carol’s ladder, two weeks late, nothing done yet', { subject: 'Your ladder', body: 'Hi Carol,\n\nYour ladder is still here. I said I’d bring it back, that was two weeks ago, and then I didn’t. Which evening suits you?' }], down: ['visit Uncle Ray in May. The owner adds: I used up my vacation days', { subject: 'Not this May', body: 'Hi Ray,\n\nI won’t make it out to you in May. I used up my vacation days, and I should have told you sooner. I’m sorry.' }] };
 const HANDED = ['Two sentences. The stamp works harder than that.', 'Reads like you, only finished.', 'That took a minute. The last one took three weeks.'];
 const SAMPLES = [...SOUNDS, ...Object.values(HEARD), ...Object.values(WEIGHED).map(([, b]) => b), ...HANDED], show = (list) => Object.entries(list).map(([a, b]) => `- ${a} ${Array.isArray(b) ? JSON.stringify({ weight: b[0], line: b[1] }) : `You: ${b}`}`).join('\n');
 const bare = (s) => s.toLowerCase().replace(/[^a-z ]/g, '').replace(/ +/g, ' ').trim();
@@ -70,7 +70,7 @@ Sew the inflatable. Answer with one JSON object:
  "what": the promise in at most 9 words, beginning with a verb, seen from the owner, for example "fix his printer",
  "due": the day it is due as YYYY-MM-DD, or null if no day was named,
  "design": {"body": one of ${BODIES.join('|')}, "skin": ${SKINS.join('|')}, "hair": ${HAIRSTYLES.join('|')}, "hairColour": ${HAIRCOLOURS.join('|')}, "hat": ${HATS.join('|')}, "glasses": true or false, "moustache": true or false, "beard": true or false, "lips": true or false, "skirt": true or false, "stout": true or false, "colour": the coat, one of ${COLOURS.join('|')}, "second": another of these, "pattern": ${PATTERNS.join('|')}, "trousers": a colour, "brows": plain|worried|stern|up, "prop": what they hold, the thing that was promised, one of ${Object.keys(PROPS).join('|')}},
- "line": what you say when it goes up
+ "line": what you say now that it stands there, brand new and full of air
 }
 Most people are a "person". A child, a pet, a club or a joke can be an animal. If no promise can be found in the words, answer {"unclear": what you say about that}.
 
@@ -89,8 +89,8 @@ ${show(HEARD)}` }],
   }
 
   about(p) {
-    const now = this.now(), air = airAt(p, now), days = (t) => Math.max(0, Math.round((now - t) / 864e5));
-    return `Promise to ${p.who}: ${p.what}. Made ${days(p.made)} days ago. ${p.due ? `Due ${spoken(dayOf(p.due, this.zone))}${p.due < now ? `, ${days(p.due)} days ago` : ''}.` : 'No day was named.'} Air: ${Math.round(air * 100)} percent, ${stance(air)}.${p.story.some((s) => s.what === 'did' && s.weight !== 'wind') ? '' : ' The owner has not done anything about it yet.'}${p.story.filter((s) => s.what === 'did').slice(-3).map((s) => ` Earlier the owner said: ${s.said} (you called it ${s.weight}).`).join('')}`;
+    const now = this.now(), air = airAt(p, now), days = (t) => Math.max(0, Math.round((now - t) / 864e5)), due = p.due && spoken(dayOf(p.due, this.zone));
+    return `Promise to ${p.who}: ${p.what}. Made ${days(p.made)} days ago. ${!due ? 'No day was named.' : p.due < now ? `Due ${due.replace(/^\w+, /, '')}, ${days(p.due)} days ago.` : `Due ${due}.`} Air: ${Math.round(air * 100)} percent, ${stance(air)}.${p.story.some((s) => s.what === 'did' && s.weight !== 'wind') ? '' : ' The owner has not done anything about it yet.'}${p.story.filter((s) => s.what === 'did').slice(-3).map((s) => ` Earlier the owner said: ${s.said} (you called it ${s.weight}).`).join('')}`;
   }
 
   // What was done about it: none, wind, small, big or done

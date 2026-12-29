@@ -6,7 +6,8 @@ Everybody you promised something stands on your front lawn as a giant inflatable
 them down and they go down.
 
 It is an agent for Fly.io's 12 Days of Hack-mas. It lives on a [Fly.io Sprite](https://docs.fly.io/sprites/sprites-2/overview)
-and reaches its model, your mail and your Box folder through the Sprites connectors, so the machine holds none of your keys.
+and reaches its model, Gary's mailbox and your Box folder through the Sprites connectors, so the machine holds none of your
+keys.
 
 ## What happens on the lawn
 
@@ -27,7 +28,7 @@ Neighbors who open `/neighbors` see who stands on your lawn, not what they're ow
 Gary lives next door. He is 61 and retired from the gas company. He is also the agent.
 
 Every morning at seven an automation wakes the Sprite and Gary walks along your lawn with a clipboard. He opens the
-letters you have sent since his last walk and looks for three things:
+letters you have shown him since his last walk and looks for three things:
 
 | He finds | He does |
 |---|---|
@@ -42,18 +43,27 @@ word, and the server looks for that sentence in the letter before anything moves
 or an hour that nobody mentioned; if it does, he has to write it again. If the model is down or talks nonsense, a set of
 plain rules does the same work, with fewer jokes.
 
-**He can't** send anything (that takes your click), read mail other people sent you (he asks for the sent folder, and what
-others wrote is cut from the letters before he sees them), or lose your keys (he has none).
+He sees a letter because you put him on Bcc when you promised somebody something, or because you wrote to him yourself. He
+has an address of his own for that, so your mailbox stays yours.
+
+**He can't** send anything (letters leave from your own mail program), read what other people write to you (he opens only
+what comes from your address, and what others wrote further down is cut off before he sees it), or lose your keys (he has
+none).
 
 ## Connectors
 
 | Connector | What for | Without it |
 |---|---|---|
-| OpenRouter, managed by Fly.io, or Anthropic | Gary's head. By default `anthropic/claude-haiku-5.5`, and `openai/gpt-oss-120b` if that can’t be reached; `LETDOWN_MODEL` picks another | Gary works by rules |
-| Google (Gmail) | the letters he reads in the morning, and sending yours when you click | you type your promises yourself |
+| Google Gemini, Claude or OpenRouter | Gary's head. `LETDOWN_MODEL` picks another model than the ones in `server/brain.js` | Gary works by rules |
+| AgentMail | Gary's own mailbox: the letters you put him on Bcc for | you type your promises yourself |
 | Box | the garage: each kept promise gets a printed box label in a folder called "The Garage" | the garage is on the page only |
 
-All calls go to `https://api.sprites.dev/v1/gateway/…`, which adds the credentials outside the machine.
+All calls go to `http://sprite.internal/v1/gateway/…`, which adds the credentials outside the machine.
+
+It can all be free: a [Gemini key](https://aistudio.google.com/apikey) needs no card, and neither does AgentMail's free
+plan. Google may use what it is sent on the free plan, so don't tell Gary secrets there. Each free model has a small
+allowance; when one has had enough, the next one steps in, and after the last one Gary works by rules until there is
+more.
 
 ## Put it on your own Sprite
 
@@ -66,7 +76,8 @@ bin/setup.sh personal lawn America/Los_Angeles Robin   # organization, name, tim
 
 The script makes the Sprite, copies the lawn, starts the page, and sets Gary's alarm clock. At the end it prints your
 gate: open that address once and your browser is let in. Everybody else gets a sample lawn of their own to play with.
-Then connect a model in the Fly.io dashboard, under Connectors.
+Then connect a model in the Fly.io dashboard, under Connectors. Gary's clipboard on your own lawn shows how to
+give him a mailbox.
 
 To try it on your own computer, without Fly.io:
 
@@ -96,7 +107,7 @@ No game engine, no framework, no packages: 1.6 MB for the whole page.
 npm test
 ```
 
-27 tests with a pretend gateway, a pretend mailbox and a pretend Box: how air is lost, what days people mean, quotes
+31 tests with a pretend gateway, a pretend mailbox and a pretend Box: how air is lost, what days people mean, quotes
 that aren't in the letter, letters with invented dates, a model that talks nonsense, a visitor who asks for somebody
 else's lawn.
 
@@ -104,7 +115,7 @@ else's lawn.
 
 - Gary's judgment is a small model's judgment. "Something's wrong here" on every box lets you correct him.
 - The people and letters of the sample lawn are made up, and the page says so.
-- Google and Box have only been tried with the pretend ones of the tests, not yet with real accounts.
+- AgentMail and Box have only been tried with the pretend ones of the tests, not yet with real accounts.
 - A lawn holds fourteen people. If you have promised more than that, take somebody down gently first.
 
 Made with Claude Code. Fonts and other sources are in [SOURCES.md](SOURCES.md). MIT License.

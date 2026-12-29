@@ -45,7 +45,7 @@ export class Gateway {
       if (last.ok) this.paths.set(kind, i);
       break;
     }
-    if (!last.ok) throw Object.assign(new Error(`${connection.provider} answered ${last.status}: ${(await last.text().catch(() => '')).slice(0, 200)}`), { status: last.status });
+    if (!last.ok) { const body = await last.text().catch(() => ''); throw Object.assign(new Error(`${connection.provider} answered ${last.status}: ${body.slice(0, 200)}`), { status: last.status, body }); }
     return last.json();
   }
 }

@@ -52,21 +52,25 @@ test('a promise goes up, is written into the book, is kept, and its box lands in
   assert.match(readFileSync(join(data, 'book.jsonl'), 'utf8'), /"kind":"promise".*\n.*"kind":"did"/);
 });
 
-test('a letter leaves only with the owner’s cookie and its own slip, and once', async () => {
-  const { id } = await (await post('promise', { text: 'I told Dad I’d fix his printer' }, owner())).json(), letter = await (await post('letter', { id }, owner())).json(), mail = { id, to: 'dad@example.com', subject: letter.subject, body: letter.body };
-  assert.equal(letter.mail, true);
-  assert.equal((await post('send', mail, owner())).status, 409);
-  assert.equal((await post('send', { ...mail, slip: 'guess' }, owner())).status, 409);
-  assert.equal(g.sent.length, 0);
-  assert.equal((await post('send', { ...mail, slip: letter.slip }, owner())).status, 200);
-  assert.equal(g.sent.length, 1);
-  assert.match(g.sent[0], /^To: dad@example.com\r\nSubject: The printer\r\n/);
-  assert.equal((await post('send', { ...mail, slip: letter.slip }, owner())).status, 409, 'a slip is good for one letter');
+test('Gary writes a letter, and nobody can make him send it', async () => {
+  const { id } = await (await post('promise', { text: 'I told Dad I’d fix his printer' }, owner())).json(), letter = await (await post('letter', { id }, owner())).json();
+  assert.equal(letter.subject, 'The printer');
+  assert.equal((await post('send', { id, to: 'dad@example.com', ...letter }, owner())).status, 404);
+  assert.ok(g.asked.every((a) => !/send|reply|forward/.test(a.path)));
 });
 
-test('a visitor can’t send, and other pages can’t post', async () => {
-  const r = await fetch(`${at}/api/lawn`), cookie = r.headers.get('set-cookie').split(';')[0], { up } = await r.json();
-  assert.equal((await post('send', { id: up[0].id, to: 'a@example.com', subject: 'x', body: 'y', slip: 'z' }, cookie)).status, 403);
+test('Gary gets a mailbox, and only the owner says whose letters he opens', async () => {
+  const mine = async (cookie) => (await (await fetch(`${at}/api/lawn`, { headers: { cookie } })).json()).mail;
+  assert.deepEqual(await mine(owner()), { address: 'gary@mail.example', from: '' });
+  assert.equal(g.inboxes.length, 1);
+  assert.equal((await post('from', { address: 'thief@example.com' })).status, 403);
+  assert.equal((await post('from', { address: 'not an address' }, owner())).status, 400);
+  assert.equal((await post('from', { address: 'Robin@example.com' }, owner())).status, 200);
+  assert.deepEqual(await mine(owner()), { address: 'gary@mail.example', from: 'robin@example.com' });
+  assert.equal(g.inboxes.length, 1);
+});
+
+test('other pages can’t post', async () => {
   assert.equal((await post('promise', { text: 'x' }, owner(), { 'x-lawn': '' })).status, 400);
   assert.equal((await post('promise', { text: 'x' }, owner(), { 'content-type': 'text/plain' })).status, 400);
 });

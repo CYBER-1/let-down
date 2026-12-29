@@ -32,7 +32,7 @@ export class Garage {
     const form = new FormData(), name = `${p.who}, ${p.what}, kept ${new Date(p.over).toISOString().slice(0, 10)}, ${p.id}.svg`.replace(/[\\/:*?"<>|]/g, ' ');
     form.append('attributes', JSON.stringify({ name, parent: { id: await this.folder(c) } }));
     form.append('file', new Blob([label(p, zone)], { type: 'image/svg+xml' }), name);
-    const r = await this.gateway.call(c, ['api/2.0/files/content', '2.0/files/content', 'upload/api/2.0/files/content'], { method: 'POST', form });
+    const r = await this.gateway.call(c, ['upload/files/content'], { method: 'POST', form });
     return `https://app.box.com/file/${r.entries[0].id}`;
   }
 }

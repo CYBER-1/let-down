@@ -28,6 +28,7 @@ export class Book {
     if (kind === 'promise') this.promises.set(d.id, { ...d, state: 'up', air: d.air ?? 1, at: t, made: d.made ?? t, story: [{ t: d.made ?? t, what: 'promised', from: d.from?.kind }] });
     else if (kind === 'walk') { this.walks.push({ t, ...d }); if (this.walks.length > 30) this.walks.shift(); }
     else if (kind === 'fence') this.fence = d.open;
+    else if (kind === 'from') this.from = d.address;
     else if (!p) return;
     else if (kind === 'did') {
       const air = airAt(p, t);
@@ -37,7 +38,6 @@ export class Book {
       p.line = d.line;
     } else if (kind === 'line') p.line = d.line;
     else if (kind === 'letter') p.letter = { t, about: d.about, subject: d.subject, body: d.body, to: d.to };
-    else if (kind === 'sent') { note('sent', { to: d.to, subject: d.subject }); p.letter = null; }
     else if (kind === 'down') { note('let down', { line: d.line }); Object.assign(p, { state: 'down', air: 0, at: t, over: t, line: d.line ?? p.line }); }
     else if (kind === 'change') {
       const air = airAt(p, t);

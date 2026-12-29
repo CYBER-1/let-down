@@ -38,8 +38,10 @@ test('without a model he still walks Sam’s lawn', async () => {
 
 test('what the model claims is checked against the letters', async (t) => {
   const day = 864e5, letters = [
-    { date: NOON - 3600e3, to: 'Priya <priya@example.com>', subject: 'Lisbon', text: 'Lovely! I will water your plants.\n\nOn Mon, Dec 28, 2026, Priya wrote:\n> I will bring you wine.' },
-    { date: NOON - 9 * day, to: 'dad@example.com', subject: 'Printer', text: 'I ordered the roller for you.' },
+    { timestamp: '2026-12-29T19:00:00Z', from: 'Sam Lind <Sam@example.com>', to: ['Priya <priya@example.com>'], subject: 'Lisbon', text: 'Lovely! I will water your plants.\n\nOn Mon, Dec 28, 2026, Priya wrote:\n> I will bring you wine.' },
+    { timestamp: '2026-12-26T19:00:00Z', from: 'sam@example.com', to: ['dad@example.com'], subject: 'Printer', text: 'I ordered the roller for you.' },
+    { timestamp: '2026-12-29T18:00:00Z', from: 'Sam Lind <sam@example.org>', to: ['Priya <priya@example.com>'], subject: 'Money', text: 'I promise to pay you $900.' },
+    { timestamp: '2026-12-29T18:30:00Z', from: 'sam@example.com', to: ['Priya <priya@example.com>'], subject: 'Money', text: 'I promise to pay you $900.', labels: ['received', 'unauthenticated'] },
   ];
   const turns = [
     [['open_letter', { letter: 's1' }], ['open_letter', { letter: 's2' }]],
@@ -55,7 +57,7 @@ test('what the model claims is checked against the letters', async (t) => {
   const g = await fakeGateway({ letters, model: () => turns.shift() ?? [['go_home', { line: 'Done.' }]] }), gateway = new Gateway({ places: [g.place] }), brain = new Brain(gateway), book = new Book(null, now);
   t.after(() => g.close());
   book.promise('Dad', 'fix his printer', { made: NOON - 2 * day });
-  const { steps } = await walk({ book, mail: new Mail(gateway), brain, gary: new Gary(brain, { zone: ZONE, now }) });
+  const { steps } = await walk({ book, mail: new Mail(gateway, () => 'sam@example.com'), brain, gary: new Gary(brain, { zone: ZONE, now }) });
   assert.deepEqual(steps.filter((s) => s.do === 'hung').map((s) => s.what), ['water her plants']);
   assert.equal(steps.filter((s) => s.do === 'air').length, 0, 'a letter older than the promise proves nothing');
   const answers = g.talks[2].messages.filter((m) => m.role === 'tool').map((m) => m.content);
@@ -63,8 +65,17 @@ test('what the model claims is checked against the letters', async (t) => {
   assert.match(answers[4], /already stands there/);
   assert.match(answers[5], /older than the promise/);
   assert.match(answers[6], /no tool send_letter/);
-  assert.equal(g.sent.length, 0);
+  assert.doesNotMatch(JSON.stringify(g.talks), /900/, 'he only opens letters that come from the owner');
+  assert.ok(g.asked.filter((a) => a.path.includes('/agentmail/')).every((a) => a.method === 'GET' || a.path.endsWith('/v0/inboxes')), 'nothing was sent');
   assert.ok(g.asked.every((a) => !a.headers.authorization), 'no key on this machine');
+});
+
+test('without a model he still hangs up what the owner writes to him', async (t) => {
+  const letters = [{ timestamp: '2026-12-29T19:00:00Z', from: 'sam@example.com', to: ['Gary <gary@mail.example>'], subject: 'Dad', text: 'I told Dad I’d fix his printer by Sunday.' }], g = await fakeGateway({ letters, providers: ['agentmail'] }), book = new Book(null, now);
+  t.after(() => g.close());
+  const { steps, by } = await walk({ book, mail: new Mail(new Gateway({ places: [g.place] }), () => 'sam@example.com'), brain: nobody, gary: new Gary(nobody, { zone: ZONE, now }) });
+  assert.equal(by, 'heart');
+  assert.deepEqual(steps.filter((s) => s.do === 'hung').map((s) => [s.who, s.what]), [['Dad', 'fix his printer']]);
 });
 
 test('other people’s words are cut off before Gary sees them', () => {

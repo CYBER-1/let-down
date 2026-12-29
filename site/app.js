@@ -199,11 +199,11 @@ async function letter(p, about, notes = '') {
   carton(p, el('div.ask', {}, el('label', {}, 'He’s writing…'), el('p', {}, 'Gary types with one finger.'))); gary.look('side');
   let r = known; try { if (!known) { r = await api('letter', { id: p.id, about, notes }); gary.say(r.line, { stay: 7 }); } } catch (e) { gary.say(e.message, { face: 'brow' }); carton(p); return; }
   const subject = el('input', { id: 'subject', value: r.subject, 'aria-label': 'Subject', maxlength: 100 }), text = el('textarea', { 'aria-label': 'The letter', maxlength: 3000 }); text.value = r.body;
-  const to = el('input', { id: 'to', type: 'email', placeholder: 'their address', 'aria-label': 'Their address' });
+  // On your own lawn Gary goes on Bcc, so he sees that the letter has left
+  const gary_ = lawn.mail?.address, mail = () => `mailto:?${gary_ ? `bcc=${encodeURIComponent(gary_)}&` : ''}subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(text.value)}`;
   const sent = async () => { if (about === 'down') { plug(p); return; } try { const w = await api('did', { id: p.id, said: `Wrote to them: ${subject.value}` }); held.add(p.id); weighed(p, w.strokes ? w : { ...w, weight: 'small', strokes: 2 }); } catch (e) { gary.say(e.message, { face: 'brow' }); } };
-  const send = r.mail && el('button.go.red', { type: 'button', onclick: () => busy(send, 'Sending…', async () => { await api('send', { id: p.id, to: to.value, subject: subject.value, body: text.value, slip: r.slip }); await sent(); }) }, 'Send it');
-  carton(p, el('div', {}, el('div.paper', {}, subject, text), el('p', { style: 'margin-top:10px;font-size:15.500px' }, r.mail ? 'It goes out from your own mail when you press Send. Not before.' : 'Nothing is sent from here. Copy it, or open it in your mail.'), r.mail && to,
-    el('div.row', {}, send, el('button.go', { type: 'button', onclick: async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(text.value); b.textContent = 'Copied'; } catch { text.select(); document.execCommand?.('copy'); b.textContent = 'Copied'; } } }, 'Copy it'), el('a.plain', { href: '#', onclick: (e) => { e.currentTarget.href = `mailto:${encodeURIComponent(to.value)}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(text.value)}`; } }, 'Open in my mail')),
+  carton(p, el('div', {}, el('div.paper', {}, subject, text), el('p', { style: 'margin-top:10px;font-size:15.500px' }, gary_ ? 'Nothing is sent from here. Open it in your mail: Gary is on Bcc, so he sees that it left.' : 'Nothing is sent from here. Copy it, or open it in your mail.'),
+    el('div.row', {}, el('button.go', { type: 'button', onclick: async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(text.value); b.textContent = 'Copied'; } catch { text.select(); document.execCommand?.('copy'); b.textContent = 'Copied'; } } }, 'Copy it'), el('a.plain', { href: '#', onclick: (e) => { e.currentTarget.href = mail(); } }, 'Open in my mail')),
     el('div.row', {}, el('button.go', { type: 'button', onclick: sent }, about === 'down' ? 'I’ve told them' : 'I sent it'), back(p))));
   // The page is as long as the letter, as far as there is room
   if (!small.matches) { text.style.height = '0'; text.style.height = `${Math.floor(Math.max(150, Math.min(text.scrollHeight, innerHeight - 470)) / 30) * 30}px`; }
@@ -245,7 +245,7 @@ async function told(e) {
 const clock = (t) => form('c', { hour: 'numeric', minute: '2-digit' }).format(t);
 function entry(s) {
   const say = (x) => x && document.createTextNode(x), look = (id) => promise(id) && el('button', { onclick: () => open(id) }, 'Go and see');
-  if (s.do === 'read') return el('li.read', {}, `Read your letter to ${s.to}.`);
+  if (s.do === 'read') return el('li.read', {}, s.to === 'Gary' ? 'Read what you wrote to him.' : `Read your letter to ${s.to}.`);
   if (s.do === 'hung') return el('li', {}, el('b', {}, `New on the lawn: ${s.who}`), el('em', {}, `“${s.quote}”`), say(s.line));
   if (s.do === 'air') return el('li', {}, el('b', {}, s.weight === 'done' ? `Back in the box: ${s.who}` : `More air: ${s.who}`), el('em', {}, `“${s.quote}”`), say(s.line));
   if (s.do === 'passed') return el('li', {}, el('b', {}, `Left alone: ${s.to}`), el('em', {}, `“${s.quote}”`), say(s.line));
@@ -253,8 +253,16 @@ function entry(s) {
   if (s.do === 'wrote') return el('li', {}, el('b', {}, `A letter for ${s.who}`), 'Wrote it for you. Didn’t send it. ', look(s.id));
   if (s.do === 'home') return el('li', {}, say(s.line));
 }
+// On your own lawn: Gary's address, and the one he takes letters from
+function mailbox(m) {
+  if (!m.address) return el('div.post', {}, el('h3', {}, 'Gary has no mailbox yet'), el('p', {}, 'With one, you put him on Bcc when you promise somebody something, and he reads it the next morning.'), m.setup && el('a.plain', { href: m.setup, target: '_blank', rel: 'noopener' }, 'Give him one'));
+  const from = el('input', { id: 'from', type: 'email', value: m.from, required: true, maxlength: 200, autocomplete: 'email', placeholder: 'you@example.com' }), save = el('button.go', {}, 'Save');
+  const copy = el('button.plain', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(m.address); copy.textContent = 'Copied'; } catch { getSelection().selectAllChildren($('#gary-at')); } } }, 'Copy');
+  return el('div.post', {}, el('h3', {}, 'Gary’s mailbox'), el('div.row', {}, el('b', { id: 'gary-at' }, m.address), copy), el('p', {}, 'Put him on Bcc when you promise somebody something, or write to him yourself.'),
+    el('form', { onsubmit: (e) => { e.preventDefault(); busy(save, 'Saving…', async () => { await api('from', { address: from.value }); m.from = from.value.trim(); gary.say('Right. I open what comes from you and leave the rest shut.', { stay: 6 }); }); } }, el('label', { for: 'from' }, 'He only opens letters from'), el('div.row', {}, from, save)));
+}
 function clipboard(steps, head) {
-  const list = el('ol', {}, steps.map(entry)), sheet = el('div.sheet', {}, el('h2', {}, head ?? 'What Gary did'), lawn.as === 'visitor' && el('p', {}, 'Sam’s letters are made up. Gary reads them for real.'), list);
+  const list = el('ol', {}, steps.map(entry)), sheet = el('div.sheet', {}, el('h2', {}, head ?? 'What Gary did'), lawn.as === 'visitor' && el('p', {}, 'Sam’s letters are made up. Gary reads them for real.'), list, !walking && lawn.as === 'owner' && lawn.mail && mailbox(lawn.mail));
   const go = el('button.go', { onclick: walk }, steps.length ? 'Walk it again' : 'Do your rounds, Gary');
   $('#board').replaceChildren(el('div.clip', {}, sheet, closer(() => { walking?.stop(); show(null); yard.overview(steer); }), el('div.row', {}, go)));
   return { list, sheet, go };
@@ -262,7 +270,7 @@ function clipboard(steps, head) {
 function board() {
   if (walking) return; near = null; const w = lawn.walk; show('board'); yard.overview(steer);
   const { list } = clipboard(w?.steps ?? [], w ? `${week(w.t)}, ${clock(w.t)}` : undefined);
-  if (!w) list.replaceWith(el('p', { style: 'margin-top:12px' }, 'Every morning he reads the letters you’ve sent, looks for promises, and walks along the lawn. He can’t send anything. He can only put people up, pump, and talk.'));
+  if (!w) list.replaceWith(el('p', { style: 'margin-top:12px' }, 'Every morning he reads the letters you’ve shown him, looks for promises, and walks along the lawn. He can’t send anything. He can only put people up, pump, and talk.'));
 }
 
 async function walk() {
@@ -307,8 +315,8 @@ function garage() {
 }
 function about() {
   const d = $('#about'); d.replaceChildren(el('h2', {}, 'How this works'), el('p', {}, 'Everybody you promised something stands on your front lawn. A promise with a day loses air until that day, then falls on its face. A promise without a day loses half its air every week. Only what you really do puts air back.'),
-    el('h3', {}, 'Gary'), el('p', {}, 'Gary is a program with a language model. He runs on a Sprite, a small computer at Fly.io that sleeps while nobody looks at the lawn. He hears what you promised, weighs what you did, drafts letters, and every morning reads the letters you’ve sent.'),
-    el('h3', {}, 'What he can’t do'), el('ul', {}, el('li', {}, 'Send anything. Only your own click does that.'), el('li', {}, 'Make things up. Whoever he puts on the lawn needs a sentence from your letter, word for word, and the server checks it.'), el('li', {}, 'Lose your keys. He has none: mail and model are reached through Fly.io’s gateway, which keeps the keys outside his machine.')),
+    el('h3', {}, 'Gary'), el('p', {}, 'Gary is a program with a language model. He runs on a Sprite, a small computer at Fly.io that sleeps while nobody looks at the lawn. He hears what you promised, weighs what you did and drafts letters. He has a mailbox too: put him on Bcc when you promise somebody something, and he reads it the next morning.'),
+    el('h3', {}, 'What he can’t do'), el('ul', {}, el('li', {}, 'Send anything. Letters leave from your own mail, by your own hand.'), el('li', {}, 'Make things up. Whoever he puts on the lawn needs a sentence from your letter, word for word, and the server checks it.'), el('li', {}, 'Lose your keys. He has none: mail and model are reached through Fly.io’s gateway, which keeps the keys outside his machine.')),
     lawn?.as === 'visitor' && el('p', {}, 'This lawn is a sample and yours alone. Sam, the people and the letters are made up. It is forgotten within a day.'), el('p', {}, 'The figures are cloth and air, moved by your own computer, stitch by stitch.'), el('div.row', {}, el('button.go', { onclick: () => d.close() }, 'All right')));
   d.showModal();
 }

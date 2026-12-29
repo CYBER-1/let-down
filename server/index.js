@@ -35,7 +35,7 @@ export function lawn({ data = process.env.LETDOWN_DATA ?? join(HERE, 'data'), zo
   const keyFile = join(data, 'gate-key');
   if (!existsSync(keyFile)) writeFileSync(keyFile, randomBytes(24).toString('base64url'), { mode: 0o600 });
   const key = readFileSync(keyFile, 'utf8').trim(), brain = new Brain(gateway), purse = new Purse({ now }), garage = new Garage(gateway);
-  const own = { owner: true, book: new Book(join(data, 'book.jsonl'), now), brain, mail: new Mail(gateway), gary: new Gary(brain, { zone, name, now }), slips: new Map() };
+  const book = new Book(join(data, 'book.jsonl'), now), own = { owner: true, book, brain, mail: new Mail(gateway, () => book.from), gary: new Gary(brain, { zone, name, now }) };
   own.book.seen = new Set(own.book.walks.flatMap((w) => w.read ?? []));
   const visitors = new Map();
 
@@ -49,7 +49,7 @@ export function lawn({ data = process.env.LETDOWN_DATA ?? join(HERE, 'data'), zo
     if (c.yard && visitors.has(c.yard)) { const y = visitors.get(c.yard); visitors.delete(c.yard); visitors.set(c.yard, y); return y; }
     for (const [k, v] of visitors) if (now() - v.at > 864e5) visitors.delete(k);
     const who = randomBytes(9).toString('base64url'), ai = paid(brain, purse, who);
-    const y = { owner: false, at: now(), book: sampleBook(now, zone), brain: ai, mail: sampleMail(now, zone), gary: new Gary(ai, { zone, name: 'Sam', now }), slips: new Map() };
+    const y = { owner: false, at: now(), book: sampleBook(now, zone), brain: ai, mail: sampleMail(now, zone), gary: new Gary(ai, { zone, name: 'Sam', now }) };
     visitors.set(who, y);
     while (visitors.size > 400) visitors.delete(visitors.keys().next().value);
     res.setHeader('set-cookie', `yard=${who}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400${safe(req)}`);
@@ -76,21 +76,9 @@ export function lawn({ data = process.env.LETDOWN_DATA ?? join(HERE, 'data'), zo
       return { ...got, before, air: airAt(p, now()), kept: p.state === 'kept' };
     },
     async letter(y, { id, about, notes }) {
-      const p = one(y, id), got = await y.gary.letter(p, about === 'down' ? 'down' : 'next', String(notes ?? '').slice(0, 300)), slip = randomBytes(12).toString('base64url');
+      const p = one(y, id), got = await y.gary.letter(p, about === 'down' ? 'down' : 'next', String(notes ?? '').slice(0, 300));
       y.book.write('letter', { id: p.id, about: about === 'down' ? 'down' : 'next', subject: got.subject, body: got.body });
-      y.slips.set(p.id, slip);
-      return { ...got, slip, mail: Boolean(y.owner && await y.mail.connection().catch(() => null)) };
-    },
-    // Sends one letter from the owner's mail. It needs the slip that came with the letter, the owner's cookie and the
-    // owner's click; the model has no way to get here.
-    async send(y, { id, to, subject, body, slip }) {
-      const p = one(y, id);
-      if (!y.owner) throw bad(403, 'This is a sample lawn. Nothing leaves it.');
-      if (!slip || y.slips.get(p.id) !== slip) throw bad(409, 'Open the letter again first.');
-      y.slips.delete(p.id);
-      await y.mail.send({ to: say(to, 200), subject: say(subject, 120), body: say(body, 4000) });
-      y.book.write('sent', { id: p.id, to, subject });
-      return { sent: true };
+      return got;
     },
     async down(y, { id }) { const p = one(y, id); if (p.state !== 'up') throw bad(409, 'Already down.'); const says = byHeart('gone', { who: p.who }); y.book.write('down', { id: p.id, line: says }); return { line: says }; },
     async change(y, { id, who, what, day }) {
@@ -102,8 +90,22 @@ export function lawn({ data = process.env.LETDOWN_DATA ?? join(HERE, 'data'), zo
       return {};
     },
     async gone(y, { id }) { y.book.write('gone', { id: one(y, id).id }); return {}; },
+    // The only address Gary opens letters from
+    async from(y, { address }) {
+      if (!y.owner) throw bad(403, 'Not your mailbox.');
+      const a = say(address, 200).toLowerCase();
+      if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(a)) throw bad(400, 'That is not an address.');
+      y.book.write('from', { address: a });
+      return {};
+    },
     async fence(y, { open }) { if (!y.owner) throw bad(403, 'Not your fence.'); y.book.write('fence', { open: Boolean(open) }); return { open: Boolean(open) }; },
   };
+
+  // Where the owner can write to Gary, and from which address he takes it; or where to get him a mailbox
+  async function mailbox(y) {
+    if (!y.owner) return 'sample';
+    try { return await y.mail.connection() ? { address: await y.mail.address(), from: y.book.from ?? '' } : { setup: (await gateway.list()).available.find((a) => a.provider === 'agentmail')?.setup ?? '' }; } catch (e) { console.error(`Gary's mailbox: ${e.message}`); return { setup: '' }; }
+  }
 
   // Gary walks while you watch: one line of JSON for each thing he does
   async function goWalk(y, res) {
@@ -142,7 +144,7 @@ export function lawn({ data = process.env.LETDOWN_DATA ?? join(HERE, 'data'), zo
       if (path === '/api/lawn' && req.method === 'GET') {
         if (url.searchParams.get('as') === 'neighbor') { if (!own.book.fence) throw bad(403, 'The fence is closed.'); return json(res, { ...own.book.lawn('neighbor'), as: 'neighbor' }); }
         const y = yard(req, res), line_ = await brain.line().catch(() => null);
-        return json(res, { ...y.book.lawn(), as: y.owner ? 'owner' : 'visitor', zone, name: y.gary.name, fence: Boolean(own.book.fence) && y.owner, gary: line_ ? 'in' : 'by heart', mail: y.owner ? Boolean(await y.mail.connection().catch(() => null)) : 'sample' });
+        return json(res, { ...y.book.lawn(), as: y.owner ? 'owner' : 'visitor', zone, name: y.gary.name, fence: Boolean(own.book.fence) && y.owner, gary: line_ ? 'in' : 'by heart', mail: await mailbox(y) });
       }
       if (path === '/api/connections' && req.method === 'GET') { const y = yard(req, res); if (!y.owner) throw bad(403, 'Not your garage.'); const l = await gateway.list(true); return json(res, { connected: l.connected.map((c) => c.provider), available: l.available, error: l.error }); }
       if (path.startsWith('/api/') && req.method === 'POST') {

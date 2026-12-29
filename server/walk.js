@@ -1,4 +1,4 @@
-// The walk. Every morning Gary goes along the lawn on his own: he reads the letters the owner has sent since the last
+// The walk. Every morning Gary goes along the lawn on his own: he reads the letters the owner has shown him since the last
 // walk, hangs up what was promised in them, gives air for what was done, writes the next letter for whoever is lowest,
 // and goes home. He has no tool that sends anything.
 //
@@ -9,7 +9,7 @@ import { airAt, stance, WORTH } from '../site/air.js';
 import { COLOURS, HATS, PROPS, sewable } from '../site/words.js';
 import { WHO, invented, line, spoken } from './gary.js';
 import { byHeart } from './lines.js';
-import { dayOf, evening, sew, weigh, whichDay } from './rules.js';
+import { dayOf, evening, parse, sew, weigh, whichDay } from './rules.js';
 
 const flat = (s) => s.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim();
 export const stands = (quote, text) => { const q = flat(String(quote ?? '')).replace(/^["'\s]+|["'\s.…]+$/g, ''); return q.split(' ').length >= 3 && flat(text).includes(q); };
@@ -37,7 +37,7 @@ const JOB = `It is morning and you walk the lawn alone, before the owner is up. 
 2. For the two people lowest on air, say one line each.
 3. For the one person lowest on air, write_letter.
 4. go_home.
-“We should” is not a promise. “Let me think about it” is not a step. A promise that already stands on the lawn is not hung up twice. Quotes are checked word for word; if a quote is refused, copy it again or let it go.`;
+A letter to Gary is the owner telling you about somebody else: “I told Dad I’d fix his printer” is a promise to Dad. “We should” is not a promise. “Let me think about it” is not a step. A promise that already stands on the lawn is not hung up twice. Quotes are checked word for word; if a quote is refused, copy it again or let it go.`;
 
 export async function walk({ book, mail, brain, gary, tell = () => {}, most = 34 }) {
   const now = book.now(), zone = gary.zone, last = book.walks.at(-1)?.t ?? now - 14 * 864e5, seen = book.seen ??= new Set();
@@ -89,7 +89,7 @@ export async function walk({ book, mail, brain, gary, tell = () => {}, most = 34
 
   let by = 'model';
   try {
-    const talk = [{ role: 'user', content: `Today is ${spoken(dayOf(now, zone))}.\n\nOn the lawn:\n${lawn()}\n\n${letters.size ? `The owner’s sent letters since the last walk:\n${[...letters].map(([k, l]) => `${k}: to ${name(l.to)}, ${l.subject}`).join('\n')}` : 'No letters: the owner’s mail is not connected, or nothing was sent.'}` }];
+    const talk = [{ role: 'user', content: `Today is ${spoken(dayOf(now, zone))}.\n\nOn the lawn:\n${lawn()}\n\n${letters.size ? `Letters the owner has shown you since the last walk:\n${[...letters].map(([k, l]) => `${k}: to ${name(l.to)}, ${l.subject}`).join('\n')}` : 'No letters: the owner has shown you none since then.'}` }];
     for (let turn = 0, used = 0; turn < 22 && !end; turn++) {
       const { text, calls, raw } = await brain.say({ system: `${WHO}\n\n${JOB}`, messages: talk, tools: TOOLS, most: 900 });
       talk.push({ role: 'assistant', content: text, calls, raw });
@@ -97,7 +97,7 @@ export async function walk({ book, mail, brain, gary, tell = () => {}, most = 34
       for (const c of calls) {
         let answer;
         if (++used > most) answer = 'Not done: it is late, go_home now.'; else try { if (!DO[c.name]) throw new Error(`there is no tool ${c.name}`); answer = DO[c.name](c.args ?? {}); } catch (e) { answer = `Not done: ${e.message}.`; }
-        talk.push({ role: 'result', id: c.id, content: answer });
+        talk.push({ role: 'result', id: c.id, name: c.name, content: answer });
       }
     }
   } catch (e) { if (!e.quiet) { trouble = e.message; console.error(`The walk stopped: ${e.message}`); } if (!steps.length) by = 'heart'; }
@@ -126,12 +126,13 @@ function heart({ DO, letters, up, key }) {
   const attempt = (f) => { try { f(); return true; } catch { return false; } };
   for (const [k, l] of letters) {
     DO.open_letter({ letter: k });
-    const who = name(l.to), p = up().find((x) => flat(who).includes(flat(x.who)) || flat(x.who).includes(flat(who)));
+    const told = l.to === 'Gary', who = name(l.to), p = up().find((x) => flat(who).includes(flat(x.who)) || flat(x.who).includes(flat(who)));
     for (const s of l.text.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean)) {
       const m = s.match(/\bI(?:'|\u2019)?(?:ll| will| promise to) (?!be there|see|let you know|think|try)([a-z].{4,70}?)(?: while| before| until|, |[.!?]|$)/i);
       if (/\bwe should\b|\blet me think\b/i.test(s)) attempt(() => DO.pass_by({ letter: k, quote: s, line: byHeart('wind', { said: s }) }));
       else if (p && (/\b(attached|here (is|are)|sent|fixed|done|delivered|brought)\b/i.test(s))) attempt(() => DO.give_air({ promise: key(p), letter: k, quote: s, weight: 'done', line: byHeart('done', { who: p.who, said: s }) }));
       else if (p && ['small', 'big'].includes(weigh(s)) && /\bI (ordered|bought|booked|called|found|looked|wrote|asked)\b/i.test(s)) attempt(() => DO.give_air({ promise: key(p), letter: k, quote: s, weight: 'small', line: byHeart('small', { who: p.who, said: s }) }));
+      else if (told) attempt(() => { const t = parse(s, dayOf(l.date, 'UTC')), d = sew(t.who, t.what); DO.hang_up({ letter: k, quote: s, who: t.who, what: t.what, prop: d.prop, colour: d.colour, hat: d.hat, line: byHeart('new', { who: t.who }) }); });
       else if (m) attempt(() => { const d = sew(who, m[1]); DO.hang_up({ letter: k, quote: s, who: who.length > 18 ? short(who) : who, what: m[1].replace(/\byour\b/g, 'their').replace(/\byou\b/g, 'them'), prop: d.prop, colour: d.colour, hat: d.hat, line: byHeart('new', { who: short(who) }) }); });
     }
   }

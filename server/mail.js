@@ -1,8 +1,10 @@
-// The owner's mail, through the gateway's Google connector. Gary reads the sent folder and nothing else, and of each
-// letter only what the owner wrote: what other people said below it is cut off before he sees it.
+// Gary's mailbox, through the gateway's AgentMail connector. He has an address of his own, and the owner puts it on Bcc
+// when they promise somebody something: Gary reads what he was shown and nothing else. He opens only letters that come
+// from the owner's own address, and of each one only what the owner wrote; what other people said below it is cut off
+// before he sees it. Nothing in this program can send a letter.
 
-const API = ['gmail/v1/users/me', 'v1/users/me', 'users/me'];
-const text = (part) => (part?.mimeType === 'text/plain' && part.body?.data ? Buffer.from(part.body.data, 'base64url').toString() : (part?.parts ?? []).map(text).find(Boolean) ?? '');
+const LEFT = ['spam', 'blocked', 'trash', 'unauthenticated'];   // letters with one of these labels stay closed
+export const address = (s) => (String(s ?? '').match(/<([^<>]+)>\s*$/)?.[1] ?? String(s ?? '')).trim().toLowerCase();
 
 export function ownWords(s) {
   const out = [];
@@ -15,24 +17,36 @@ export function ownWords(s) {
 }
 
 export class Mail {
-  constructor(gateway) { this.gateway = gateway; }
-  async connection() { return this.gateway.find('google', 'gmail'); }
-  async call(path, more) { const c = await this.connection(); if (!c) throw new Error('no mail connected'); return this.gateway.call(c, API.map((a) => `${a}/${path}`), more); }
+  // from: gives the owner's address
+  constructor(gateway, from = () => '') { this.gateway = gateway; this.from = from; }
+  connection() { return this.gateway.find('agentmail'); }
 
-  // The letters sent since then, newest first: [{ id, date, to, subject, text }]
-  async sent(since, most = 25) {
-    const list = await this.call(`messages?q=${encodeURIComponent(`in:sent after:${Math.floor(since / 1000)}`)}&maxResults=${most}`);
-    return Promise.all((list.messages ?? []).map(async ({ id }) => {
-      const m = await this.call(`messages/${id}?format=full`), head = (n) => m.payload?.headers?.find((h) => h.name.toLowerCase() === n)?.value ?? '';
-      return { id, date: +m.internalDate, to: head('to'), subject: head('subject'), text: ownWords(text(m.payload) || m.snippet || '') };
-    }));
+  async call(path, more) {
+    const c = await this.connection();
+    if (!c) throw new Error('Gary has no mailbox');
+    return this.gateway.call(c, [`v0/${path}`, path], more);
   }
 
-  // Only ever called from the owner's click on "Send" (index.js)
-  async send({ to, subject, body }) {
-    if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(to)) throw new Error('that is not an address');
-    const head = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s).toString('base64')}?=`);
-    const raw = [`To: ${to}`, `Subject: ${head(subject.replace(/[\r\n]+/g, ' '))}`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', Buffer.from(body).toString('base64').replace(/.{76}/g, '$&\r\n')].join('\r\n');
-    return this.call('messages/send', { method: 'POST', json: { raw: Buffer.from(raw).toString('base64url') } });
+  // Gary's address: the mailbox that is there already, or a new one
+  async address() {
+    if (!this.box) {
+      const { inboxes = [] } = await this.call('inboxes?limit=50');
+      const box = inboxes.find((b) => /gary/i.test(`${b.display_name ?? ''} ${b.email ?? b.inbox_id}`)) ?? inboxes[0] ?? await this.call('inboxes', { method: 'POST', json: { display_name: 'Gary, next door' } });
+      this.box = box.inbox_id;
+    }
+    return this.box;
+  }
+
+  // The letters he was shown since then, newest first: [{ id, date, to, subject, text }]
+  async sent(since, most = 25) {
+    const own = address(this.from());
+    if (!own) return [];
+    const box = await this.address(), at = `inboxes/${encodeURIComponent(box)}/messages`;
+    const { messages = [] } = await this.call(`${at}?after=${encodeURIComponent(new Date(since).toISOString())}&limit=${most}`);
+    const mine = messages.filter((m) => address(m.from) === own && !(m.labels ?? []).some((l) => LEFT.includes(l)));
+    return Promise.all(mine.map(async ({ message_id: id }) => {
+      const m = await this.call(`${at}/${encodeURIComponent(id)}`), to = [...(m.to ?? []), ...(m.cc ?? [])].find((a) => ![own, address(box)].includes(address(a)));
+      return { id, date: Date.parse(m.timestamp), to: to ?? 'Gary', subject: m.subject ?? '', text: ownWords(m.extracted_text ?? m.text ?? '') };
+    }));
   }
 }

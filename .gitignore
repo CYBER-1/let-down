@@ -2,3 +2,4 @@ node_modules/
 *.npz
 book/
 data/
+__pycache__/

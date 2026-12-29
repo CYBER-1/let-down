@@ -11,8 +11,8 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import butter, resample_poly, sosfilt
 
-RATE, LONG = 48000, 90
-SPEED = {"That’s not air. That’s wind.": 0.86, "Hard letter. Good letter. Pull the plug.": 0.84}
+RATE, LONG = 48000, 94
+SPEED = {"Tomorrow’s not air. Tomorrow’s wind.": 0.84, "Hard letter. Good letter.": 0.82, "Seven feet of Lucia. Subtle.": 0.86, "Looking’s free. So is wind.": 0.86}
 events, out, models = json.loads(Path(sys.argv[1]).read_text()), sys.argv[2], Path(sys.argv[3])
 kept = Path(out).parent / "lines"
 kept.mkdir(exist_ok=True)

@@ -4,8 +4,8 @@ import { Scene } from './scene.js';
 import { Blower } from './blower.js';
 import { figure } from '../figure/people.js';
 
-// Places on the lawn in the order they fill up: [x, z]
-const PLACES = [[-1.35, 0.7], [1.35, 0.7], [-3.85, 0.35], [3.85, 0.35], [0, -1.75], [-2.65, -2.05], [2.65, -2.05], [6.35, -0.2], [-6.35, -0.2], [5.2, -2.6], [-5.2, -2.6], [8.7, -1.3], [-8.7, -1.3], [7.7, -3.6], [-7.7, -3.6], [0, 2.9]];
+// Places on the lawn in the order they fill up: [x, z]. Seen from the street, those in the back look out between those in front
+const PLACES = [[-1.35, 0.7], [1.35, 0.7], [-3.85, 0.35], [3.85, 0.35], [0, -1.75], [-3.1, -2.05], [3.1, -2.05], [6.35, -0.2], [-6.35, -0.2], [6, -2.6], [-6, -2.6], [8.7, -1.3], [-8.7, -1.3], [9, -3.6], [-9, -3.6], [0, 2.9]];
 
 const spring = (o, k, to, dt, stiff) => { const v = (o.v[k] ??= 0), w = stiff, e = Math.exp(-w * dt), d = o[k] - to, t = (v + w * d) * dt; o.v[k] = (v - w * t) * e; o[k] = to + (d + t) * e; };
 
@@ -79,7 +79,7 @@ export class Yard {
     let z = wide ? 11.8 : 9.4, tilt = 0;
     for (; ; z += 0.1) {
       tilt = Math.min(Math.atan(((wide ? 1.9 : 1.75) - y) / z), Math.atan((1 - 2 * foot) * half) - Math.atan(y / (z - 1.62)));
-      if (!wide || z > 14.5 || Math.atan((7.45 - y) / (z + 7)) - tilt < Math.atan(0.97 * half)) break;
+      if (!wide || z > 14.5 || Math.atan((7.45 - y) / (z + 7)) - tilt < Math.atan(0.93 * half)) break;
     }
     this.goal = { ...this.goal, x: x + aside, y, z, tx: x * 0.92 + aside, ty: y + z * Math.tan(tilt), tz: 0, fov: 0.6 }; this.near = null;
   }

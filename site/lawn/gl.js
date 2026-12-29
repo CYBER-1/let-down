@@ -57,6 +57,13 @@ export function times(a, b) {
 
 export const linear = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 
+// Lights here are up to nine times brighter than white. If the edge of a figure in front of one were mixed from such
+// numbers, it would look sawn. So everything is drawn tamed, between 0 and 1, and freed again once the edges are mixed.
+export const TAME = `
+vec3 tame(vec3 c) { return c / (1. + max(c.r, max(c.g, c.b))); }
+vec3 free(vec3 c) { return c / max(1. - max(c.r, max(c.g, c.b)), .05); }
+`;
+
 export const NOISE = `
 float hash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }

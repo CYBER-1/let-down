@@ -109,11 +109,15 @@ export async function walk({ book, mail, brain, gary, tell = () => {}, most = 34
   if (low[0] && !low[0].letter && !steps.some((s) => s.do === 'wrote')) { const l = await gary.letter(low[0], 'next'); DO.write_letter({ promise: key(low[0]), ...l }); }
   for (const l of letters.values()) seen.add(l.id);
   const hung = steps.filter((s) => s.do === 'hung').length, kept = steps.filter((s) => s.do === 'air' && s.weight === 'done').length;
-  end ??= hung ? `${hung === 1 ? 'One more' : `${hung} more`} on the lawn this morning.` : kept ? 'One less to walk around.' : 'Quiet out there.';
+  end ??= hung ? `${COUNT[hung] ?? hung} more on the lawn this morning.` : kept ? 'One less to walk around.' : 'Quiet out there.';
   step({ do: 'home', line: end });
   book.write('walk', { steps, by, letters: letters.size, trouble, read: [...letters.values()].map((l) => l.id) });
   return { steps, by, trouble };
 }
+
+const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
+// "Priya Nair" is Priya, but "Aunt Rosa" is not Aunt
+const short = (who) => (/^(aunt|uncle|mrs?|ms|miss|dr|prof|professor|coach|grandma|grandpa|sister|brother|father)\b/i.test(who) ? who : who.split(' ')[0]);
 
 export const name = (to) => (String(to).match(/^\s*"?([^"<]+?)"?\s*</)?.[1] ?? String(to).split('@')[0]).trim();
 
@@ -125,10 +129,10 @@ function heart({ DO, letters, up, key }) {
     const who = name(l.to), p = up().find((x) => flat(who).includes(flat(x.who)) || flat(x.who).includes(flat(who)));
     for (const s of l.text.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean)) {
       const m = s.match(/\bI(?:'|\u2019)?(?:ll| will| promise to) (?!be there|see|let you know|think|try)([a-z].{4,70}?)(?: while| before| until|, |[.!?]|$)/i);
-      if (/\bwe should\b|\blet me think\b/i.test(s)) attempt(() => DO.pass_by({ letter: k, quote: s, line: byHeart('wind') }));
-      else if (p && (/\b(attached|here (is|are)|sent|fixed|done|delivered|brought)\b/i.test(s))) attempt(() => DO.give_air({ promise: key(p), letter: k, quote: s, weight: 'done', line: byHeart('done', { who: p.who }) }));
-      else if (p && ['small', 'big'].includes(weigh(s)) && /\bI (ordered|bought|booked|called|found|looked|wrote|asked)\b/i.test(s)) attempt(() => DO.give_air({ promise: key(p), letter: k, quote: s, weight: 'small', line: byHeart('small', { who: p.who }) }));
-      else if (m) attempt(() => { const d = sew(who, m[1]); DO.hang_up({ letter: k, quote: s, who: who.length > 18 ? who.split(' ')[0] : who, what: m[1].replace(/\byour\b/g, 'their').replace(/\byou\b/g, 'them'), prop: d.prop, colour: d.colour, hat: d.hat, line: byHeart('new', { who: who.split(' ')[0] }) }); });
+      if (/\bwe should\b|\blet me think\b/i.test(s)) attempt(() => DO.pass_by({ letter: k, quote: s, line: byHeart('wind', { said: s }) }));
+      else if (p && (/\b(attached|here (is|are)|sent|fixed|done|delivered|brought)\b/i.test(s))) attempt(() => DO.give_air({ promise: key(p), letter: k, quote: s, weight: 'done', line: byHeart('done', { who: p.who, said: s }) }));
+      else if (p && ['small', 'big'].includes(weigh(s)) && /\bI (ordered|bought|booked|called|found|looked|wrote|asked)\b/i.test(s)) attempt(() => DO.give_air({ promise: key(p), letter: k, quote: s, weight: 'small', line: byHeart('small', { who: p.who, said: s }) }));
+      else if (m) attempt(() => { const d = sew(who, m[1]); DO.hang_up({ letter: k, quote: s, who: who.length > 18 ? short(who) : who, what: m[1].replace(/\byour\b/g, 'their').replace(/\byou\b/g, 'them'), prop: d.prop, colour: d.colour, hat: d.hat, line: byHeart('new', { who: short(who) }) }); });
     }
   }
 }

@@ -1,22 +1,8 @@
 // The film of the lawn, second by second. `ACTS` is what the hand on the screen does and when; everything else is the
-// page itself. `ANSWERS` is what the model says when the page asks it: answers it gave before, kept in answers.json, so
-// that every piece of the film is drawn from the same evening.
+// page itself, with the sample lawn everybody gets, and Gary without a model, by heart.
 
-import { readFileSync } from 'node:fs';
-
-export const LONG = 90;
+export const LONG = 94;
 export const EVENING = Date.parse('2026-12-30T02:12:00Z'), MORNING = Date.parse('2026-12-30T15:00:00Z'); // Tuesday 6:12 pm and Wednesday 7 am in California
-
-const said = JSON.parse(readFileSync(new URL('./answers.json', import.meta.url), 'utf8'));
-
-// The model's place in the film: finds the answer by what it was asked
-export function answer({ messages, tools }) {
-  const ask = String(messages.at(-1).content);
-  if (tools) { const turn = messages.filter((m) => m.role === 'assistant').length; return said.walk[turn] ?? [['go_home', { line: said.home }]]; }
-  if (ask.includes('Sew the inflatable')) return JSON.stringify(said.lucia);
-  if (ask.includes('Weigh it')) return JSON.stringify(ask.includes('Bought the roller') ? said.small : said.wind);
-  return JSON.stringify(ask.includes('will not keep') ? said.tom : said.dad);
-}
 
 // [second, what, …]. who: a name on the lawn. button: words on a button in the open box
 export const ACTS = [
@@ -29,7 +15,10 @@ export const ACTS = [
   [31.5, 'press', '.step'], [32.5, 'press', '.step'], [32.9, 'label', 'Only what you really did puts air back.', 3.4],
   [36.4, 'press', '#box .shut'], [37.3, 'type', '#promise', 'Lucia I’d build her a shelf by Saturday'], [40.2, 'press', '#told button'],
   [46.6, 'morning'], [46.7, 'press', '#to-board'], [47.5, 'press', '#board .go'], [48.1, 'label', 'Every morning he reads the mail you sent.', 4.2],
-  [65.2, 'press', '#board .shut'], [66.0, 'sign', 'Tom'], [67.4, 'button', 'Let them down gently'], [68.4, 'type', '#why', 'My back is out. My cousin Luis has a truck.'], [71.3, 'button', 'Write it'],
-  [75.6, 'button', 'I’ve told them'], [77.0, 'press', '.pull'],
-  [83.3, 'press', '#box .shut'], [84.6, 'bare', true], [85.4, 'dark'], [86.0, 'end'],
+  // The walk is longer than this. Two pieces of it are left out: Dad's roller again, and a pie for Aunt Rosa
+  [53.9, 'skip', 6.6], [64.2, 'skip', 6.7],
+  [68.9, 'press', '#board .shut'], [69.7, 'sign', 'Tom'], [71.1, 'button', 'Let them down gently'], [72.1, 'type', '#why', 'My back is out. My cousin Luis has a truck.'], [75.0, 'button', 'Write it'],
+  [75.9, 'label', 'He writes the letter. Only you can send it.', 3.1],
+  [79.3, 'button', 'I’ve told them'], [80.7, 'press', '.pull'],
+  [87.0, 'press', '#box .shut'], [88.3, 'bare', true], [89.1, 'dark'], [89.7, 'end'],
 ];

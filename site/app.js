@@ -29,7 +29,7 @@ const offset = (t) => { const p = Object.fromEntries(form('o', { hourCycle: 'h23
 const apart = (t) => number(t) - number(now()), some = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 function due(p) {
-  if (!p.due) return { word: 'No day named', left: `${some(Math.max(0, -apart(p.made)), 'day')} ago`, late: false, tag: null };
+  const ago = -apart(p.made); if (!p.due) return { word: 'No day named', left: ago > 0 ? `Said ${some(ago, 'day')} ago` : 'Said today', late: false, tag: null };
   const n = apart(p.due);
   return { word: n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n > 1 && n < 7 ? week(p.due) : date(p.due), left: n > 1 ? `${n} days left` : n < 0 ? `${some(-n, 'day')} late` : n === 0 ? 'by tonight' : '1 day left', late: n < 0, tag: n < 0 ? `${some(-n, 'day')} late` : n === 0 ? 'today' : n === 1 ? 'tomorrow' : null };
 }
@@ -83,7 +83,7 @@ function place() {
   const hung = [];
   for (const [id, s] of [...signs].sort((a, b) => (yard?.stands.get(b[0])?.at[1] ?? 0) - (yard?.stands.get(a[0])?.at[1] ?? 0))) {
     const f = yard?.stands.get(id); if (!f) { s.li.style.opacity = 0; continue; }
-    const c = yard.scene.spot([f.at[0] + 0.05, 0, f.at[1] + (f.at[1] > 0 ? 0.92 : 0.72)]), k = Math.max(0.74, Math.min(1.1, c.metre / (small.matches ? 78 : 150)));
+    const c = yard.scene.spot([f.at[0] + 0.05, 0, f.at[1] + (f.at[1] > 0 ? 0.92 : 0.72) + 0.3 * Math.max(0, 1 - 2.5 * f.air)]), k = Math.max(0.74, Math.min(1.1, c.metre / (small.matches ? 78 : 150)));
     // A sign that would hide behind another one gets longer stakes
     const w = (s.w ??= s.b.offsetWidth) * k / 2, h = (s.h ??= s.b.offsetHeight) * k; let up = 0;
     for (const o of hung) if (Math.abs(o.x - c.x) < w + o.w - 6 && c.y - up > o.y - o.up - 14 && c.y - up - 8 < o.y - o.up + o.h) up = c.y - (o.y - o.up - h - 8);
@@ -205,6 +205,8 @@ async function letter(p, about, notes = '') {
   carton(p, el('div', {}, el('div.paper', {}, subject, text), el('p', { style: 'margin-top:10px;font-size:15.500px' }, r.mail ? 'It goes out from your own mail when you press Send. Not before.' : 'Nothing is sent from here. Copy it, or open it in your mail.'), r.mail && to,
     el('div.row', {}, send, el('button.go', { type: 'button', onclick: async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(text.value); b.textContent = 'Copied'; } catch { text.select(); document.execCommand?.('copy'); b.textContent = 'Copied'; } } }, 'Copy it'), el('a.plain', { href: '#', onclick: (e) => { e.currentTarget.href = `mailto:${encodeURIComponent(to.value)}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(text.value)}`; } }, 'Open in my mail')),
     el('div.row', {}, el('button.go', { type: 'button', onclick: sent }, about === 'down' ? 'I’ve told them' : 'I sent it'), back(p))));
+  // The page is as long as the letter, as far as there is room
+  if (!small.matches) { text.style.height = '0'; text.style.height = `${Math.floor(Math.max(150, Math.min(text.scrollHeight, innerHeight - 470)) / 30) * 30}px`; }
 }
 
 function gently(p) {
@@ -268,6 +270,8 @@ async function walk() {
   let over = false, done = false, wake = () => {}; const queue = [];
   walking = { stop() { over = true; wake(); } };
   const pause = (s) => Promise.race([sleep(over ? 0 : calm.matches ? Math.min(s, 1.2) : s), new Promise((ok) => (wake = ok))]);
+  // Once the clipboard is closed he finishes his rounds without a word
+  const say = (...a) => over || gary.say(...a), make = (what, ...a) => over || noise[what](...a);
   const from = small.matches ? [0, 0.06, 1, 0.56] : room();
   const reading = (async () => {
     const r = await fetch('api/walk', { method: 'POST', headers: { 'content-type': 'application/json', 'x-lawn': '1' }, body: '{}' });
@@ -281,13 +285,14 @@ async function walk() {
       if (s.do === 'end') continue;
       const li = entry(s); if (li) { list.append(li); sheet.scrollTo({ top: 1e6, behavior: calm.matches ? 'auto' : 'smooth' }); }
       if (s.p) { const i = lawn.up.findIndex((x) => x.id === s.p.id); if (s.p.state === 'up') { if (i < 0) lawn.up.push(s.p); else lawn.up[i] = s.p; } else if (i >= 0) { lawn.up.splice(i, 1); if (s.p.state === 'kept') lawn.garage.unshift(s.p); } }
-      if (s.do === 'read') { noise.paper(); await pause(0.85); continue; }
+      if (over) continue;
+      if (s.do === 'read') { make('paper'); await pause(0.85); continue; }
       const f = s.id && yard.stands.get(s.id); yard.frame(from);
-      if (s.do === 'hung') { await bring(s.p, 0); yard.closeup(s.id); near = null; hang(); await pause(0.8); yard.air(s.id, 1, 0.34); noise.blowers(lawn.up.length); await pause(1.2); gary.say(s.line, { stay: 5 }); await pause(3.6); }
-      else if (s.do === 'air' && f) { yard.closeup(s.id); f.mark = 1; await pause(1.1); gary.say(s.line, { stay: 5 }); if (s.weight === 'done') { yard.air(s.id, 1, 0.8); noise.cheer(); await pause(2.4); yard.air(s.id, 0, 0.6); noise.sigh(1.5); await pause(2.2); yard.remove(s.id); noise.thump(); hang(); } else { for (let k = 0; k < 2; k++) { noise.pump((k + 1) / 2); yard.poke(s.id, [0, 0.5, 0.2], [0, 1, 0], 0.4); await pause(0.45); } yard.air(s.id, airAt(s.p, now()), 0.5); await pause(3); } if (f) f.mark = 0; }
-      else if ((s.do === 'said' || s.do === 'wrote') && f) { yard.closeup(s.id); f.mark = 1; await pause(0.9); if (s.line) gary.say(s.line, { stay: 4.5 }); else noise.paper(); await pause(s.line ? 3.4 : 1.6); f.mark = 0; }
-      else if (s.do === 'passed') { gary.say(s.line, { stay: 4 }); await pause(3.2); }
-      else if (s.do === 'home') { yard.overview(steer); await pause(0.6); gary.look('sip'); walking && (walking.home = true); const w = walking; walking = null; gary.say(s.line, { face: 'plain', stay: 9 }); walking = w; }
+      if (s.do === 'hung') { await bring(s.p, 0); yard.closeup(s.id); near = null; hang(); await pause(0.8); yard.air(s.id, 1, 0.34); make('blowers', lawn.up.length); await pause(1.2); say(s.line, { stay: 5 }); await pause(3.6); }
+      else if (s.do === 'air' && f) { yard.closeup(s.id); f.mark = 1; await pause(1.1); say(s.line, { stay: 5 }); if (s.weight === 'done') { yard.air(s.id, 1, 0.8); make('cheer'); await pause(2.4); yard.air(s.id, 0, 0.6); make('sigh', 1.5); await pause(2.2); yard.remove(s.id); make('thump'); hang(); } else { for (let k = 0; k < 2; k++) { make('pump', (k + 1) / 2); yard.poke(s.id, [0, 0.5, 0.2], [0, 1, 0], 0.4); await pause(0.45); } yard.air(s.id, airAt(s.p, now()), 0.5); await pause(3); } if (f) f.mark = 0; }
+      else if ((s.do === 'said' || s.do === 'wrote') && f) { yard.closeup(s.id); f.mark = 1; await pause(0.9); if (s.line) say(s.line, { stay: 4.5 }); else make('paper'); await pause(s.line ? 3.4 : 1.6); f.mark = 0; }
+      else if (s.do === 'passed') { yard.overview(steer); await pause(0.7); say(s.line, { stay: 4 }); await pause(3.4); }
+      else if (s.do === 'home') { yard.overview(steer); await pause(0.6); gary.look('sip'); walking && (walking.home = true); const w = walking; walking = null; say(s.line, { face: 'plain', stay: 9 }); walking = w; }
     }
     await reading; take(await api('lawn')); breathe();
   } finally { walking = null; body.classList.remove('out'); hang(); gary.look('plain'); go.disabled = false; go.textContent = 'Walk it again'; for (const s of yard.stands.values()) s.mark = 0; for (const p of lawn.up) if (!yard.stands.has(p.id)) bring(p); for (const id of [...yard.stands.keys()]) if (!promise(id)) yard.remove(id); hang(); if (over) { show(null); yard.overview(steer); } }

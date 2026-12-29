@@ -22,5 +22,7 @@ while you listen (`site/sound.js`).
 [Audiobox Aesthetics](https://github.com/facebookresearch/audiobox-aesthetics) (Meta, CC BY 4.0), rated drafts of voice
 and music.
 
-**The model** Gary uses by default is [gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) by OpenAI (Apache 2.0),
-reached through OpenRouter.
+**The model** Gary uses by default is Claude Haiku 5.5 by Anthropic, reached through OpenRouter; if that can’t be
+reached, [gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b) by OpenAI (Apache 2.0). Offline he was tried out with
+its smaller sister, gpt-oss-20b. No model is connected in the film: what Gary says there are the lines he knows by heart
+(`server/lines.js`), which he also uses on the page when no model answers.

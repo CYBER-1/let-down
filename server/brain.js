@@ -1,6 +1,9 @@
 // The language model behind Gary, whichever one the gateway reaches: OpenRouter (Fly.io's managed connector needs no
 // account of its own), or Claude. Everything comes back as JSON that has been checked, or not at all.
 
+// The first one writes; the second steps in when the first can't be reached. LETDOWN_MODEL picks another.
+const WRITERS = ['anthropic/claude-haiku-5.5', 'openai/gpt-oss-120b'];
+
 export class Brain {
   constructor(gateway, { model = process.env.LETDOWN_MODEL } = {}) { this.gateway = gateway; this.model = model; this.used = 0; }
 
@@ -24,11 +27,11 @@ export class Brain {
       const r = await this.gateway.call(line, ['v1/messages', 'messages'], { method: 'POST', json: body, headers: { 'anthropic-version': '2023-06-01' } });
       return { text: (r.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join(''), calls: (r.content ?? []).filter((c) => c.type === 'tool_use').map((c) => ({ id: c.id, name: c.name, args: c.input })), raw: r.content };
     }
-    const body = { model: this.model ?? 'openai/gpt-oss-20b', max_tokens: most + 900, temperature: 0.7, reasoning: { effort: 'low' }, messages: [{ role: 'system', content: system }, ...messages.map(toOpenAI)] };
-    if (json) body.response_format = { type: 'json_object' };
+    const body = { ...(this.model || line.direct ? { model: this.model ?? WRITERS[0] } : { models: WRITERS }), max_tokens: most + 900, reasoning: { effort: 'low' }, messages: [{ role: 'system', content: system }, ...messages.map(toOpenAI)] };
+    if (json && this.model && !this.model.startsWith('anthropic/')) body.response_format = { type: 'json_object' };
     if (tools) body.tools = tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.about, parameters: t.takes } }));
-    if (line.direct) { body.reasoning_effort = 'low'; delete body.reasoning; }
-    const r = await this.gateway.call(line, ['chat/completions', 'v1/chat/completions', 'api/v1/chat/completions'], { method: 'POST', json: body, timeout: 90e3 });
+    if (line.direct) { body.reasoning_effort = process.env.LETDOWN_EFFORT ?? 'low'; body.temperature = 0.8; delete body.reasoning; }
+    const r = await this.gateway.call(line, ['chat/completions', 'v1/chat/completions', 'api/v1/chat/completions'], { method: 'POST', json: body, timeout: line.direct ? 600e3 : 90e3 });
     const m = r.choices?.[0]?.message ?? {};
     return { text: m.content ?? '', calls: (m.tool_calls ?? []).map((c) => ({ id: c.id, name: c.function?.name, args: loose(c.function?.arguments) })) };
   }

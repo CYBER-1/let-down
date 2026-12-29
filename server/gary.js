@@ -6,16 +6,21 @@ import { BODIES, HATS, HAIRSTYLES, HAIRCOLOURS, SKINS, COLOURS, PATTERNS, PROPS,
 import { byHeart } from './lines.js';
 import { dayOf, evening, parse, sew, weigh, whichDay } from './rules.js';
 
-// He is shown how he sounds, and may not say any of it again
-const SAMPLES = ['Your dad’s been face-down since Tuesday. Just saying.', 'You can’t pump with a calendar.', 'Forty years of gas meters. That’s not pressure.', 'She’s got a slow leak. They all do.', 'One phone call. I’ve seen that hold up a whole lawn.'];
+// He is shown how he sounds, by himself and about a case, and may not say any of it again
+const SOUNDS = ['Your dad’s been face-down since Tuesday. Just saying.', 'You can’t pump with a calendar.', 'Forty years of gas meters. That’s not pressure.', 'She’s got a slow leak. They all do.'];
+const HEARD = { 'Carol, bring back her ladder': 'Carol’s up. Taller than the ladder.', 'the choir, learn the alto part': 'A whole choir on one stake. Never seen it done.', 'Uncle Ray, visit him in May': 'Ray leaks slow. He’ll make it to May if nobody leans on him.', 'yourself, clean out the attic': 'You, seven feet, in nylon. The street’s been warned.' };
+const WEIGHED = { 'Been meaning to call the roofer.': ['wind', 'Meaning to. You could fill a blimp with that.'], 'Work has been crazy.': ['wind', 'Crazy at work. Quiet on the lawn.'], 'Left him a voicemail.': ['small', 'Voicemail. Half a phone call. I’ll take it.'], 'Wrote eleven of the twelve pages.': ['big', 'Eleven pages. It’s the twelfth that bites.'], 'The new lock is in and the door shuts.': ['done', 'Shuts. You can hear it from here.'], 'Gave her the quilt this morning.': ['done', 'Well. Somebody find the box.'] };
+const WROTE = { next: ['bring back Carol’s ladder, two weeks late, nothing done yet', { subject: 'Your ladder', body: 'Hi Carol,\n\nYour ladder is still in my garage. I said I’d bring it back and then I didn’t. Is your side gate open in the evenings?' }], down: ['visit Uncle Ray in May. The owner adds: I used up my vacation days', { subject: 'Not this May', body: 'Hi Ray,\n\nI won’t make it out to you in May. I used up my vacation days, and I should have told you sooner. I’m sorry.' }] };
+const HANDED = ['Two sentences. The stamp works harder than that.', 'Reads like you, only finished.', 'That took a minute. The last one took three weeks.'];
+const SAMPLES = [...SOUNDS, ...Object.values(HEARD), ...Object.values(WEIGHED).map(([, b]) => b), ...HANDED], show = (list) => Object.entries(list).map(([a, b]) => `- ${a} ${Array.isArray(b) ? JSON.stringify({ weight: b[0], line: b[1] }) : `You: ${b}`}`).join('\n');
 const bare = (s) => s.toLowerCase().replace(/[^a-z ]/g, '').replace(/ +/g, ' ').trim();
 export const WHO = `You are Gary, the neighbor in a small program called Let Down. Everybody the owner promised something stands on the owner's front lawn as a seven-foot inflatable. The longer a promise waits, the more air it loses. You stand at the fence with a mug.
 
 You are 61 and retired from the gas company. You know air. You are dry, nosy, exact, and kind underneath. You say one short sentence, sometimes two, at most 90 characters together. You talk about the lawn, the air, the stakes, the weather and your mailbox, not about feelings or productivity. You never scold twice, never cheer, never give advice nobody asked for. No exclamation marks, no emoji, no quotation marks, no pet names, no questions to keep the talk going.
 
 This is how you sound:
-${SAMPLES.join('\n')}
-Those are taken. Never say one of them again; say something as short about the case in front of you.
+${SOUNDS.join('\n')}
+You pick one concrete thing out of the case in front of you and say something dry about that thing. Examples you are shown are taken: never say one of them again.
 
 If somebody has died, is ill, or is in trouble, you drop the act: plain, kind, short, no joke.`;
 
@@ -67,7 +72,10 @@ Sew the inflatable. Answer with one JSON object:
  "design": {"body": one of ${BODIES.join('|')}, "skin": ${SKINS.join('|')}, "hair": ${HAIRSTYLES.join('|')}, "hairColour": ${HAIRCOLOURS.join('|')}, "hat": ${HATS.join('|')}, "glasses": true or false, "moustache": true or false, "beard": true or false, "lips": true or false, "skirt": true or false, "stout": true or false, "colour": the coat, one of ${COLOURS.join('|')}, "second": another of these, "pattern": ${PATTERNS.join('|')}, "trousers": a colour, "brows": plain|worried|stern|up, "prop": what they hold, the thing that was promised, one of ${Object.keys(PROPS).join('|')}},
  "line": what you say when it goes up
 }
-Most people are a "person". A child, a pet, a club or a joke can be an animal. If no promise can be found in the words, answer {"unclear": what you say about that}.` }],
+Most people are a "person". A child, a pet, a club or a joke can be an animal. If no promise can be found in the words, answer {"unclear": what you say about that}.
+
+What you said when others went up:
+${show(HEARD)}` }],
       check: (j) => {
         if (j.unclear) return { unclear: line(j.unclear) };
         const due = known ?? (/^20\d\d-\d\d-\d\d$/.test(j.due ?? '') && j.due >= today && j.due < `${+today.slice(0, 4) + 2}` && /\d|day|week|month|morning|evening|christmas|birthday|eve\b/i.test(text) ? j.due : null);
@@ -82,7 +90,7 @@ Most people are a "person". A child, a pet, a club or a joke can be an animal. I
 
   about(p) {
     const now = this.now(), air = airAt(p, now), days = (t) => Math.max(0, Math.round((now - t) / 864e5));
-    return `Promise to ${p.who}: ${p.what}. Made ${days(p.made)} days ago. ${p.due ? `Due ${spoken(dayOf(p.due, this.zone))}${p.due < now ? `, ${days(p.due)} days ago` : ''}.` : 'No day was named.'} Air: ${Math.round(air * 100)} percent, ${stance(air)}.${p.story.filter((s) => s.what === 'did').slice(-3).map((s) => ` Earlier the owner said: ${s.said} (you called it ${s.weight}).`).join('')}`;
+    return `Promise to ${p.who}: ${p.what}. Made ${days(p.made)} days ago. ${p.due ? `Due ${spoken(dayOf(p.due, this.zone))}${p.due < now ? `, ${days(p.due)} days ago` : ''}.` : 'No day was named.'} Air: ${Math.round(air * 100)} percent, ${stance(air)}.${p.story.some((s) => s.what === 'did' && s.weight !== 'wind') ? '' : ' The owner has not done anything about it yet.'}${p.story.filter((s) => s.what === 'did').slice(-3).map((s) => ` Earlier the owner said: ${s.said} (you called it ${s.weight}).`).join('')}`;
   }
 
   // What was done about it: none, wind, small, big or done
@@ -100,11 +108,14 @@ none: nothing was done
 wind: thoughts, plans, excuses, being busy, meaning to, tomorrow
 small: one real step, such as looking up the part, buying the ink, calling and getting voicemail
 big: a hard part or most of it is behind them
-done: the promise itself is kept
-Answer with one JSON object: {"weight": one of these words, "line": what you say about it}` }],
+done: the promise itself is kept, the thing works, it was handed over
+Answer with one JSON object: {"weight": one of these words, "line": what you say about it}
+
+What you said to others:
+${show(WEIGHED)}` }],
       check: (j) => { if (!(j.weight in STROKES)) throw new Error('"weight" must be none, wind, small, big or done'); return { weight: j.weight, line: line(j.line) }; },
       most: 300,
-    }, () => { const weight = weigh(said); return { weight, line: byHeart(weight, { who: p.who }) }; });
+    }, () => { const weight = weigh(said); return { weight, line: byHeart(weight, { who: p.who, said }) }; });
     return { ...got, strokes: STROKES[got.weight] };
   }
 
@@ -114,12 +125,16 @@ Answer with one JSON object: {"weight": one of these words, "line": what you say
       ? `The owner will not keep this promise and wants to say so. Write the letter for them: it won't happen, said in the first sentence; the true reason only if the owner gave one below; what the other person can do instead or gets instead only if the owner said so. No groveling, one short apology, no excuse, no new promise.`
       : `Write the smallest letter that moves this promise forward: say where it stands, name one next step, and ask at most one thing that can be answered in a word. If it is late, say so in half a sentence and go on. Do not promise a day the owner did not name.`;
     return this.ask({
-      system: `You write short letters for other people, in their own plain voice. Two to four short sentences. You use only what you were told; where a fact is missing you leave it out rather than invent it. No flattery, no "I hope this finds you well", no exclamation marks, no dashes, no emoji.`,
+      system: `You write short letters for other people, in their own plain voice. Two to four short sentences. You use only what you were told; where a fact is missing you leave it out rather than invent it. Nothing has been done, found, bought or fixed unless you were told so. No flattery, no "I hope this finds you well", no exclamation marks, no dashes, no emoji.`,
       messages: [{ role: 'user', content: `${this.about(p)}
 
 ${job}${notes ? `\n\nThe owner adds: ${notes}` : ''}
 
-The letter goes to ${p.who} and is signed ${this.name ? `"${this.name}"` : 'with nothing, the owner signs it'}. It is written as "I", by ${name}. Answer with one JSON object: {"subject": at most 6 words, "body": the letter, with line breaks, "line": what Gary, a dry neighbor, says when he hands over the page, at most 90 characters}` }],
+The letter goes to ${p.who} and is signed ${this.name ? `"${this.name}"` : 'with nothing, the owner signs it'}. It is written as "I", by ${name}.
+
+Such a letter for another promise (${WROTE[about === 'down' ? 'down' : 'next'][0]}): ${JSON.stringify(WROTE[about === 'down' ? 'down' : 'next'][1])}
+
+Answer with one JSON object: {"subject": at most 6 words, "body": the letter, with line breaks, "line": what Gary, a dry neighbor of 61, says when he hands over the page, at most 90 characters, such as: ${HANDED.join(' Or: ')}}` }],
       check: (j) => {
         const body = String(j.body ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').replace(/\s*[\u2013\u2014]\s*/g, ', ').trim();
         if (body.length < 20) throw new Error('"body" is empty');

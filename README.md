@@ -49,7 +49,7 @@ others wrote is cut from the letters before he sees them), or lose your keys (he
 
 | Connector | What for | Without it |
 |---|---|---|
-| OpenRouter, managed by Fly.io, or Anthropic | Gary's head. By default `openai/gpt-oss-20b`; `LETDOWN_MODEL` picks another | Gary works by rules |
+| OpenRouter, managed by Fly.io, or Anthropic | Gary's head. By default `anthropic/claude-haiku-5.5`, and `openai/gpt-oss-120b` if that can’t be reached; `LETDOWN_MODEL` picks another | Gary works by rules |
 | Google (Gmail) | the letters he reads in the morning, and sending yours when you click | you type your promises yourself |
 | Box | the garage: each kept promise gets a printed box label in a folder called "The Garage" | the garage is on the page only |
 
@@ -104,6 +104,7 @@ else's lawn.
 
 - Gary's judgment is a small model's judgment. "Something's wrong here" on every box lets you correct him.
 - The people and letters of the sample lawn are made up, and the page says so.
+- Google and Box have only been tried with the pretend ones of the tests, not yet with real accounts.
 - A lawn holds fourteen people. If you have promised more than that, take somebody down gently first.
 
 Made with Claude Code. Fonts and other sources are in [SOURCES.md](SOURCES.md). MIT License.

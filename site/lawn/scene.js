@@ -1,6 +1,6 @@
 // The lawn at night: sky, house, snow, inflatables, falling snow, and the glow around everything that shines.
 
-import { program, texture, buffer, perspective, lookAt, times, NOISE } from './gl.js';
+import { program, texture, buffer, perspective, lookAt, times, NOISE, TAME } from './gl.js';
 import { Nylon } from './nylon.js';
 import { House } from './house.js';
 
@@ -10,7 +10,7 @@ const SNOW = [`
 layout(location=0) in vec2 at; uniform mat4 view; out vec3 W; void main() { W = vec3(at.x, 0., at.y); gl_Position = view * vec4(W, 1.); }`, `
 in vec3 W; layout(location=0) out vec4 dot0;
 uniform vec3 eye; uniform int many; uniform vec4 body[16], shine[16]; uniform float time, power[5]; uniform sampler2D lawn;
-${NOISE}
+${NOISE}${TAME}
 vec3 lit(vec2 p, int g) { vec2 u = vec2(clamp((p.x + 16.) / 32., .004, .996), (float(g) + clamp((11. - p.y) / 20., .006, .994)) / 5.); vec3 y = texture(lawn, vec2(u.x, (float(g) + 1. - clamp((11. - p.y) / 20., .006, .994)) / 5.)).rgb; y = min(y * y, .98); return y / (1. - y) * .25; }
 float land(vec2 p) { return noise2(p * .55) * .16 + noise2(p * 1.9 + 7.) * .05 + noise2(p * 6.3) * .013; }
 void main() {
@@ -36,12 +36,12 @@ void main() {
   vec2 g = p * 95.; float spark = hash2(floor(g)), near1 = smoothstep(9., 2.5, far);
   float turn = fract(spark * 17. + dot(floor(eye.xz * 14.), vec2(.13, .37)));
   c += step(.9965, spark) * smoothstep(.82, 1., turn) * near1 * (c * 26. + .05) * smoothstep(.5, .1, length(fract(g) - .5));
-  dot0 = vec4(c, 1.);
+  dot0 = vec4(tame(c), 1.);
 }`];
 
 const SKY = [FULL, `
 in vec2 uv; layout(location=0) out vec4 dot0; uniform mat4 back; uniform vec3 eye; uniform float time;
-${NOISE}
+${NOISE}${TAME}
 void main() {
   vec4 q = back * vec4(uv * 2. - 1., 1., 1.); vec3 d = normalize(q.xyz / q.w - eye);
   vec3 c = mix(vec3(.022, .022, .055), vec3(.003, .005, .020), smoothstep(-.02, .42, d.y));
@@ -50,7 +50,7 @@ void main() {
   c += vec3(.012, .011, .022) * smoothstep(.45, .9, cloud) * smoothstep(0., .2, d.y);
   vec2 g = vec2(atan(d.x, -d.z), asin(d.y)) * 130.; float s = hash2(floor(g));
   c += step(.9955, s) * smoothstep(.45, .0, length(fract(g) - .5)) * (.35 + .65 * hash2(floor(g) + 9.)) * smoothstep(.12, .5, d.y) * (1. - smoothstep(.4, .7, cloud));
-  dot0 = vec4(c, 1.);
+  dot0 = vec4(tame(c), 1.);
 }`];
 
 const FLAKES = [`
@@ -76,18 +76,19 @@ void main() {
   vec3 q = mix(a[i], b[i], t + .02); q.y -= sag[i] * 4. * (t + .02) * (1. - t - .02); vec3 side = normalize(cross(q - p, eye - p));
   float wide = max(.0035, length(eye - p) * .0008); w0 = .0035 / wide; gl_Position = view * vec4(p + side * at.y * wide, 1.);
 }`, `
-in float t; in float w0; layout(location=0) out vec4 dot0; uniform vec3 colour; void main() { dot0 = vec4(colour * (.35 + .65 * w0), 1.); }`];
+in float t; in float w0; layout(location=0) out vec4 dot0; uniform vec3 colour; ${TAME} void main() { dot0 = vec4(tame(colour * (.35 + .65 * w0)), 1.); }`];
 
 const DOWN = `in vec2 uv; uniform sampler2D from; uniform vec2 px; uniform float first; layout(location=0) out vec4 dot0;
-vec3 t(vec2 o) { vec3 c = texture(from, uv + o * px).rgb; return first > .5 ? c / (1. + max(c.r, max(c.g, c.b)) * .22) : c; }
+${TAME}
+vec3 t(vec2 o) { vec3 c = texture(from, uv + o * px).rgb; if (first < .5) return c; c = free(c); return c / (1. + max(c.r, max(c.g, c.b)) * .22); }
 void main() { vec3 c = t(vec2(0.)) * .125 + (t(vec2(-1., -1.)) + t(vec2(1., -1.)) + t(vec2(-1., 1.)) + t(vec2(1., 1.))) * .125 + (t(vec2(-2., -2.)) + t(vec2(2., -2.)) + t(vec2(-2., 2.)) + t(vec2(2., 2.))) * .03125 + (t(vec2(0., -2.)) + t(vec2(0., 2.)) + t(vec2(-2., 0.)) + t(vec2(2., 0.))) * .0625; dot0 = vec4(c, 1.); }`;
 const UP = `in vec2 uv; uniform sampler2D from; uniform vec2 px; uniform float much; layout(location=0) out vec4 dot0;
 void main() { vec3 c = vec3(0.); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) c += texture(from, uv + vec2(x, y) * px).rgb * float((2 - abs(x)) * (2 - abs(y))) / 16.; dot0 = vec4(c * much, 1.); }`;
 const LAST = `in vec2 uv; uniform sampler2D from, glow; uniform vec2 px; uniform float time, open; layout(location=0) out vec4 dot0;
-${NOISE}
+${NOISE}${TAME}
 vec3 film(vec3 x) { x *= 1.32; return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
 void main() {
-  vec3 c = texture(from, uv).rgb + texture(glow, uv).rgb * .034; vec2 m = uv - .5; m.x *= min(1.6, px.y / px.x) * .75;
+  vec3 c = free(texture(from, uv).rgb) + texture(glow, uv).rgb * .034; vec2 m = uv - .5; m.x *= min(1.6, px.y / px.x) * .75;
   c *= (1. - .55 * dot(m, m)) * open; c = film(c); c = mix(vec3(dot(c, vec3(.25, .65, .1))), c, 1.12);
   c = pow(max(c, 0.), vec3(1. / 2.2)); c += (hash2(gl_FragCoord.xy + fract(time) * 61.) - .5) * .014; dot0 = vec4(c, 1.);
 }`;
@@ -165,7 +166,7 @@ export class Scene {
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 30, s.ropes.length);
     }
 
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE_MINUS_DST_COLOR, gl.ONE); gl.depthMask(false);
     u = use(this.flakes); gl.uniformMatrix4fv(u.view, false, this.view); gl.uniform3fv(u.eye, this.eye); gl.uniform1f(u.time, time); gl.uniform2fv(u.wind, wind); gl.uniform1f(u.dot1, this.H / (2 * Math.tan(this.fov / 2)));
     gl.bindVertexArray(this.none); gl.drawArrays(gl.POINTS, 0, 2200);
     gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
@@ -174,7 +175,7 @@ export class Scene {
     const pass = (prog, from, to, more = {}) => { const v = use(prog); gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); gl.viewport(0, 0, to?.w ?? this.W, to?.h ?? this.H); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, from.t); gl.uniform1i(v.from, 0); gl.uniform2f(v.px, 1 / from.w, 1 / from.h); for (const [k, x] of Object.entries(more)) if (v[k]) gl.uniform1f(v[k], x); gl.bindVertexArray(this.none); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     const { steps } = this;
     steps.forEach((s, i) => pass(this.down, i ? steps[i - 1] : { ...this.whole }, s, { first: i ? 0 : 1 }));
-    gl.enable(gl.BLEND); for (let i = steps.length - 1; i > 0; i--) pass(this.up, steps[i], steps[i - 1], { much: 0.85 }); gl.disable(gl.BLEND);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = steps.length - 1; i > 0; i--) pass(this.up, steps[i], steps[i - 1], { much: 0.85 }); gl.disable(gl.BLEND);
     use(this.last); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, steps[0].t); gl.uniform1i(this.last.at.glow, 1);
     pass(this.last, this.whole, null, { time, open });
   }

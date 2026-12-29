@@ -1,7 +1,7 @@
 // The house behind the lawn. Blender drew it once, with its lights kept apart, and measured how far away every dot is.
 // Here it stands as a relief, so that it moves rightly when you walk along the lawn, and its lights can blink.
 
-import { program, texture, buffer } from './gl.js';
+import { program, texture, buffer, TAME } from './gl.js';
 
 const RELIEF = [`
 layout(location=0) in vec2 at; layout(location=1) in float far; uniform mat4 view; uniform vec4 frame; out vec2 uv; out vec3 W;
@@ -16,6 +16,7 @@ vec3 seenAt(sampler2D t) {
   for (int i = 0; i < 9; i++) { float k = float(i), r = sqrt((k + .7) / 9.) * near * .0052, w = k * 2.39996; x += light(texture(t, uv + r * vec2(cos(w), 2.2 * sin(w)), 2. * near)); }
   return x / 10.;
 }
+${TAME}
 float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() {
   vec4 n = texture(e, uv); vec3 one = seenAt(b), two = seenAt(c), sign1 = seenAt(d);
@@ -23,7 +24,7 @@ void main() {
   one *= mix(1., wink, smoothstep(1.2, 4., max(one.r, max(one.g, one.b)))); two *= mix(1., wink, smoothstep(1.2, 4., max(two.r, max(two.g, two.b))));
   vec3 x = seenAt(a) * power[0] + one * power[1] + two * power[2] + sign1 * power[3] + seenAt(e) * power[4];
   float seen = n.a * smoothstep(-4.4, -6.2, W.z);
-  dot0 = vec4(min(x, 9.) * seen, seen);
+  dot0 = vec4(tame(min(x, 9.)) * seen, seen);
 }`];
 
 export class House {

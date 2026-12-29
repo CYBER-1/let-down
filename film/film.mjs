@@ -1,5 +1,5 @@
 // Films the lawn. The page runs on a clock of its own that this program moves on by one picture at a time, a hand on the
-// screen does what story.mjs says, and the model's answers come from answers.json. Everything you see is the page.
+// screen does what story.mjs says. Everything you see is the page. No model is connected: Gary speaks by heart.
 //
 //   node film/film.mjs log                              says what happens when
 //   node film/film.mjs still 12.5 a.jpg 30 b.jpg        draws some moments
@@ -13,15 +13,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { lawn } from '../server/index.js';
 import { Gateway } from '../server/gateway.js';
-import { fakeGateway } from '../test/gateway.js';
-import { ACTS, answer, EVENING, LONG, MORNING } from './story.mjs';
+import './chance.mjs';
 
+const { ACTS, EVENING, LONG, MORNING } = await import(process.env.STORY ?? './story.mjs');
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright-core');
 const [mode, ...rest] = process.argv.slice(2), { WIDTH = 1440, HEIGHT = 810, SCALE = 16 / 9, DOTS = 4 / 3, RATE = 60 } = process.env;
 
-const data = mkdtempSync(join(tmpdir(), 'film-')), model = await fakeGateway({ providers: ['openrouter'], model: answer });
+const data = mkdtempSync(join(tmpdir(), 'film-'));
 let time = EVENING;
-const { server } = lawn({ data, zone: 'America/Los_Angeles', gateway: new Gateway({ places: [model.place] }), now: () => time });
+const { server } = lawn({ data, zone: 'America/Los_Angeles', gateway: new Gateway({ places: [] }), now: () => time });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required'] });
@@ -57,7 +57,7 @@ function clockwork(start) {
 
 // Runs in the page: the hand, the labels, the camera of the opening, and an ear that writes down every sound
 async function direct({ acts, dt }) {
-  const T = globalThis.lawnTest, { yard } = T, $ = (s) => document.querySelector(s), film = (window.film = { t: 0, log: [] }), log = (what, ...a) => film.log.push([+film.t.toFixed(3), what, ...a]);
+  const T = globalThis.lawnTest, { yard } = T, $ = (s) => document.querySelector(s), film = (window.film = { t: 0, log: [] }), log = (what, ...a) => film.gap || film.log.push([+film.t.toFixed(3), what, ...a]);
   document.head.append(Object.assign(document.createElement('style'), { textContent: `
     #corner, #whose, #night p { visibility: hidden !important; } body.walking #corner { visibility: hidden !important; }
     body.over #signs { opacity: 0 !important; } body.over #gary { transform: translateY(110%); }
@@ -65,7 +65,7 @@ async function direct({ acts, dt }) {
     #film-hand { position: fixed; z-index: 90; left: 0; top: 0; width: 46px; height: 58px; filter: drop-shadow(0 6px 7px #06081a99); transform-origin: 6px 4px; }
     #film-ring { position: fixed; z-index: 89; left: 0; top: 0; width: 60px; height: 60px; margin: -30px 0 0 -30px; border: 5px solid #ffd23e; border-radius: 50%; opacity: 0; }
     #film-label { position: fixed; z-index: 80; left: 50%; bottom: 20px; max-width: 900px; background: #ffd23e; color: #1b2145; border: 5px solid #1b2145; border-radius: 14px; padding: 13px 26px 17px; font: 400 33px/1.08 Bagel, sans-serif; text-align: center; white-space: nowrap; box-shadow: 0 8px 0 #1b2145, 0 18px 40px #06081a99; }
-    body.near #film-label, body.walking #film-label { left: 57%; }
+    body.near #film-label { left: 55.8%; font-size: 31px; } body.walking #film-label { left: 62%; bottom: auto; top: 26px; }
     #film-end { position: fixed; z-index: 95; left: 0; right: 0; bottom: 58px; text-align: center; color: #fff; font: 700 38px/1.25 Box, sans-serif; text-shadow: 0 2px 14px #06081a, 0 0 4px #06081a; opacity: 0; } #film-end small { display: block; font: 500 24px/1.35 Talk, sans-serif; color: #cfd6ff; margin-top: 8px; }
     #film-black { position: fixed; inset: 0; z-index: 99; background: #05060f; pointer-events: none; }` }));
   const put = (id, html = '') => { const e = Object.assign(document.createElement('div'), { id, innerHTML: html }); document.body.append(e); return e; };
@@ -102,7 +102,7 @@ async function direct({ acts, dt }) {
       const e = target(next); if (e) { seen.from ??= { x: seen.x, y: seen.y, t: film.t }; const r = e.getBoundingClientRect(), wide = next[1] === 'type' ? 0.35 : 0.62, u = soft(clamp((film.t - seen.from.t) / Math.max(0.05, next[0] - seen.from.t), 0, 1)), bend = Math.sin(Math.PI * u) * -26; seen.x = seen.from.x + (r.left + r.width * wide - seen.from.x) * u; seen.y = seen.from.y + (r.top + r.height * 0.55 - seen.from.y) * u + bend; seen.show = 1; }
     }
     film.t += dt;
-    while (i < acts.length && acts[i][0] <= film.t + 1e-6) { const [, what, ...a] = acts[i]; if (['button', 'press', 'sign'].includes(what)) { click(acts[i]); seen.from = null; } else if (what === 'type') { seen.press = 1; seen.from = null; } if (what === 'skip') { i++; for (let k = 0; k < a[0] / dt; k++) { film.t -= dt; await film.step(false); } continue; } i++; await DO[what](...a); }
+    while (i < acts.length && acts[i][0] <= film.t + 1e-6) { const [, what, ...a] = acts[i]; if (['button', 'press', 'sign'].includes(what)) { click(acts[i]); seen.from = null; } else if (what === 'type') { seen.press = 1; seen.from = null; } if (what === 'skip') { i++; film.gap = true; for (let k = 0; k < Math.round(a[0] / dt); k++) { film.t -= dt; await film.step(false); } film.gap = false; T.gary.say(''); continue; } i++; await DO[what](...a); }
     if (typing) { const n = Math.min(typing.text.length, Math.floor((film.t - typing.at - 0.25) * 19)); if (n > typing.n) { typing.n = n; typing.e.value = typing.text.slice(0, n); typing.e.scrollLeft = 1e5; log('key', typing.text[n - 1]); } if (n === typing.text.length) typing = null; }
     await clock.settle(); await clock.on(dt * 1000); await clock.settle();
     for (const a of document.getAnimations()) { a.pause(); a.currentTime = (a.currentTime || 0) + dt * 1000; }
@@ -110,7 +110,7 @@ async function direct({ acts, dt }) {
     if (Math.floor(film.t) !== Math.floor(film.t - dt)) T.breathe();
     if (ending) { const u = film.t - ending, off = (a) => (u > a ? 0 : 1); yard.lights([0.62 * off(0.9), 0.7 * off(0.35), 0.7 * off(0.6), u > 3.4 ? 0.95 : 0.95 * (Math.sin(u * 47) * Math.sin(u * 31) > -0.35 ? 1 : 0.25), 1]); end.style.opacity = clamp((u - 1.7) / 0.6, 0, 1); black.style.opacity = clamp((u - 5.2) / 0.8, 0, 1); } else { T.chase(yard.time); black.style.opacity = clamp(1 - film.t / 0.5, 0, 1); }
     // Labels pop up like the ones on a box, and drop away
-    if (label) { const u = film.t - label.at, a = clamp(u / 0.42, 0, 1), b = clamp((u - label.long) / 0.22, 0, 1), pop = 1 - Math.exp(-6 * a) * Math.cos(9 * a); label.e.style.transform = `translate(-50%, ${b * 150}px) scale(${a < 1 ? pop : 1}) rotate(-1.2deg)`; label.e.style.opacity = u > 0 ? 1 - b : 0; if (b >= 1) { label.e.remove(); label = null; } }
+    if (label) { const u = film.t - label.at, a = clamp(u / 0.42, 0, 1), b = clamp((u - label.long) / 0.22, 0, 1), pop = 1 - Math.exp(-6 * a) * Math.cos(9 * a); label.e.style.transform = `translate(-50%, ${b * (document.body.classList.contains('walking') ? -150 : 150)}px) scale(${a < 1 ? pop : 1}) rotate(-1.2deg)`; label.e.style.opacity = u > 0 ? 1 - b : 0; if (b >= 1) { label.e.remove(); label = null; } }
     seen.press *= Math.exp(-dt * 7); if (!next || next[0] - film.t > 3.4) seen.show = 0; seen.alpha = (seen.alpha ?? 0) + (seen.show - (seen.alpha ?? 0)) * (1 - Math.exp(-dt * 9));
     hand.style.transform = `translate(${seen.x - 6}px, ${seen.y - 4}px) scale(${1 - 0.2 * seen.press})`; hand.style.opacity = seen.alpha; ring.style.transform = `translate(${seen.x}px, ${seen.y}px) scale(${1.5 - seen.press})`; ring.style.opacity = seen.press * 0.9 * seen.alpha;
     yard.tick(dt, draw); T.place();
@@ -130,7 +130,7 @@ if (mode === 'still') {
   for (let k = Math.floor((all * part) / parts); k < Math.floor((all * (+part + 1)) / parts); k++) { const file = join(folder, `${String(k).padStart(5, '0')}.jpg`); if (existsSync(file)) continue; await go((k + 1) / RATE, true); await shoot(file); n++; }
   console.log(`${n} pictures, ${((Date.now() - start) / 1000 / Math.max(1, n)).toFixed(2)} s each`);
 } else if (mode === 'log' || mode === 'sound') {
-  for (let t = 5; t <= LONG; t += 5) await go(t);
+  for (let t = 5; t < LONG + 5; t += 5) await go(Math.min(t, LONG));
   const events = await page.evaluate(() => film.log);
   if (mode === 'log') for (const [t, ...e] of events) { if (e[0] !== 'key') console.log(String(t).padStart(7), e.join('  ')); } else {
     writeFileSync(rest[1], JSON.stringify(events));
@@ -147,4 +147,4 @@ if (mode === 'still') {
     writeFileSync(rest[0], Buffer.concat([h, ...parts])); console.log(rest[0], events.length, 'events');
   }
 }
-await browser.close(); await model.close(); server.closeAllConnections(); server.close(); rmSync(data, { recursive: true });
+await browser.close(); server.closeAllConnections(); server.close(); rmSync(data, { recursive: true });

@@ -2,7 +2,7 @@
 // Panels, seams and prints are not a texture. The shader knows the balls, bones, rings and blocks the figure was sewn
 // from and works out for every dot which panel it lies on, so edges stay sharp at any size.
 
-import { program, texture, buffer, linear, NOISE } from './gl.js';
+import { program, texture, buffer, linear, NOISE, TAME } from './gl.js';
 import { distance, rotation } from '../figure/shape.js';
 import { face } from './face.js';
 
@@ -10,15 +10,15 @@ const VERTEX = `
 layout(location=0) in vec3 cut; layout(location=1) in vec3 place; layout(location=2) in vec3 normal; layout(location=3) in float slack;
 layout(location=4) in uvec4 near; layout(location=5) in uvec4 paint;
 uniform mat4 view; uniform vec4 stand;                             // stand: x, z on the lawn, and its turn as sine and cosine
-out vec3 C, W, N; out float S; flat out uvec4 A, B;
+out vec3 C, W; centroid out vec3 N; out float S; flat out uvec4 A, B;
 vec3 turned(vec3 p) { return vec3(p.x * stand.w + p.z * stand.z, p.y, p.z * stand.w - p.x * stand.z); }
 void main() { C = cut; W = turned(place) + vec3(stand.x, 0., stand.y); N = turned(normal); S = slack; A = near; B = paint; gl_Position = view * vec4(W, 1.); }`;
 
 const FRAGMENT = `
-in vec3 C, W, N; in float S; flat in uvec4 A, B;
+in vec3 C, W; centroid in vec3 N; in float S; flat in uvec4 A, B;
 uniform sampler2D parts, print; uniform vec3 eye; uniform vec4 head; uniform vec4 lamp[3]; uniform vec3 ropes[4]; uniform float dust, mark, time;
 layout(location=0) out vec4 dot0;
-${NOISE}
+${NOISE}${TAME}
 const float TAU = 6.2831853;
 struct Part { vec3 a, b, colour, second; float ra, rb; int type, pattern; mat3 turn; float face; };
 Part part(uint n) {
@@ -72,10 +72,10 @@ vec3 printed(Part o, vec3 at) {
   return mix(o.colour, o.second, m);
 }
 // What the shiny side of the nylon reflects: night, snow, the house with too many lights behind, a street lamp in front
-vec3 around(vec3 r) {
+vec3 around(vec3 r, float sharp) {
   vec3 c = mix(vec3(.10, .10, .17), vec3(.012, .02, .06), smoothstep(-.05, .5, r.y));
-  float back = smoothstep(.1, -.7, r.z), band = exp(-pow((r.y - .22) / .2, 2.));
-  c += back * band * vec3(1.5, .95, .5) * (.6 + .4 * noise2(vec2(atan(r.x, -r.z) * 26., r.y * 34.)));
+  float back = smoothstep(.1, -.7, r.z), band = exp(-pow((r.y - mix(.08, .22, sharp)) / mix(.55, .2, sharp), 2.));
+  c += back * band * vec3(1.5, .95, .5) * (.8 + sharp * (.4 * noise2(vec2(atan(r.x, -r.z) * 26., r.y * 34.)) - .2));
   c += vec3(1.25, 1.05, .8) * pow(max(dot(r, normalize(vec3(-.5, .62, .6))), 0.), 90.) * 3.;
   c += vec3(.5, .6, .9) * pow(max(dot(r, normalize(vec3(.75, .5, .42))), 0.), 40.) * .5;
   return c;
@@ -98,7 +98,8 @@ void main() {
   float bulge = -.010 * exp(-gore / .028) - .016 * exp(-seam / .024);
   vec3 q = C * 7. + 3.1 * vec3(noise(C * 3.1), noise(C * 3.1 + 17.), noise(C * 3.1 + 41.));
   float fold = (1. - abs(2. * noise(q) - 1.)) * .055 * loose + (1. - abs(2. * noise(q * 2.7 + 9.) - 1.)) * .016 * loose;
-  float high = pucker * fine + bulge + fold + (noise(C * 26.) - .5) * .0022 * fine;
+  // What is smaller than a dot is left out. Along the outline that is nearly everything
+  float high = pucker * fine + bulge * (1. - smoothstep(.010, .036, size)) + fold * (1. - smoothstep(.026, .09, size)) + (noise(C * 26.) - .5) * .0022 * fine;
   vec3 n = normalize(N), dx = dFdx(W), dy = dFdy(W), v = normalize(eye - W);
   vec3 r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1);
   if (abs(det) > 1e-12) n = normalize(abs(det) * n - sign(det) * (dFdx(high) * r1 + dFdy(high) * r2));
@@ -120,17 +121,18 @@ void main() {
   float up = n.y * .5 + .5;
   vec3 sky = mix(vec3(.050, .048, .082), vec3(.018, .028, .075), up) * corner;
   vec3 lit = cloth * (sky + vec3(.62, .40, .20) * pow(max(dot(n, normalize(vec3(.1, .35, -.92))) * .6 + .4, 0.), 2.) * .50 * corner + vec3(.50, .41, .31) * max(dot(n, normalize(vec3(-.5, .62, .6))) * .75 + .25, 0.) * .42 * corner);
-  float edge = pow(1. - max(dot(n, v), 0.), 5.);
-  // Where the cloth turns faster than the dots can show it, its shine is spread out instead of sparkling
-  vec3 nx = dFdx(n), ny = dFdy(n); float rough = dot(nx, nx) + dot(ny, ny);
-  vec3 shine = min(around(reflect(-v, n)) * (.045 + .55 * edge), 1.5) * mix(1., .55, loose) / (1. + 9. * rough);
+  float edge = pow(1. - max(dot(n, v), 0.), 4.);
+  // Where the cloth turns faster than the dots can show it, its shine is spread out instead of sparkling. The light along
+  // the outline comes from behind, without any detail, or it would break into dots
+  vec3 nx = dFdx(n), ny = dFdy(n), r = reflect(-v, n); float rough = dot(nx, nx) + dot(ny, ny);
+  vec3 shine = (min(around(r, 1. / (1. + 30. * rough)) * .06, 1.2) / (1. + 9. * rough) + min(around(r, 0.), 1.2) * .36 * edge) * mix(1., .6, loose);
   vec3 c = lit * (1. - .45 * clamp(stitch, 0., 1.)) + light + shine;
 
   // Snow that settled on whoever has been down for days
   float cover = smoothstep(.62 - .5 * dust, .95 - .35 * dust, n.y + (noise(C * 19.) - .5) * .5) * smoothstep(0., .12, dust);
   c = mix(c, vec3(.30, .34, .48) * (.55 + .45 * up) + light * .22, cover * .93);
   c += mark * vec3(1., .85, .55) * edge * 1.6;
-  dot0 = vec4(min(c, 5.), 1.);
+  dot0 = vec4(tame(min(c, 5.)), 1.);
 }`;
 
 export class Nylon {

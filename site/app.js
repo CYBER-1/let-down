@@ -6,7 +6,7 @@ import { Noise } from './sound.js';
 import { ART, burst, gauge, bellows, socket, bars } from './art.js';
 
 const $ = (s, from = document) => from.querySelector(s), body = document.body, q = new URLSearchParams(location.search);
-const calm = matchMedia('(prefers-reduced-motion: reduce)'), small = matchMedia('(max-width: 760px)');
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), small = matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)');
 const sleep = (s) => new Promise((ok) => setTimeout(ok, s * 1000));
 
 // el('button.go', { onclick }, 'text', child …)
@@ -42,6 +42,9 @@ async function api(path, data) {
 }
 function take(l) { const old = lawn; lawn = { ...(old ?? {}), ...l }; skew = l.now - Date.now(); }
 
+// Focus follows the panels. Its frame is only drawn for people who use the keyboard.
+addEventListener('pointerdown', () => body.classList.add('by-hand'), true); addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) body.classList.remove('by-hand'); }, true);
+
 // ---------------------------------------------------------------- Gary
 const FACES = ['plain', 'brow', 'squint', 'side', 'sip', 'kind', 'shut', 'gone'];
 const gary = {
@@ -69,17 +72,22 @@ function hang() {
       s = { li: el('li', {}, b), b }; signs.set(p.id, s); list.append(s.li);
     }
     $('b', s.b).textContent = p.who; s.b.style.setProperty('--big', p.who.length > 14 ? '17px' : p.who.length > 9 ? '19px' : '23px'); $('span', s.b).textContent = p.what ?? ''; $('span', s.b).hidden = !p.what;
-    $('i', s.b).textContent = tag ?? ''; $('i', s.b).hidden = !tag;
+    $('i', s.b).textContent = tag ?? ''; $('i', s.b).hidden = !tag; s.w = s.h = undefined;
     s.b.setAttribute('aria-label', `${p.who}: ${p.what ?? ''}. ${d.word}, ${d.left}. ${stance(airAt(p, now()))}.`);
   }
   for (const [id, s] of signs) if (!have.has(id)) { s.li.remove(); signs.delete(id); }
   $('#to-garage').innerHTML = ART.garage; $('#to-garage').setAttribute('aria-label', `The garage: ${some(lawn.garage.length, 'promise')} kept`); if (lawn.garage.length) $('#to-garage').append(el('b', {}, String(lawn.garage.length)));
 }
 function place() {
-  for (const [id, s] of signs) {
+  const hung = [];
+  for (const [id, s] of [...signs].sort((a, b) => (yard?.stands.get(b[0])?.at[1] ?? 0) - (yard?.stands.get(a[0])?.at[1] ?? 0))) {
     const f = yard?.stands.get(id); if (!f) { s.li.style.opacity = 0; continue; }
     const c = yard.scene.spot([f.at[0] + 0.05, 0, f.at[1] + (f.at[1] > 0 ? 0.92 : 0.72)]), k = Math.max(0.74, Math.min(1.1, c.metre / (small.matches ? 78 : 150)));
-    s.li.style.opacity = f.figure && lit ? 1 : 0; s.li.style.zIndex = Math.round(100 + f.at[1] * 10); s.li.style.transform = `translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,0) scale(${k.toFixed(3)})`;
+    // A sign that would hide behind another one gets longer stakes
+    const w = (s.w ??= s.b.offsetWidth) * k / 2, h = (s.h ??= s.b.offsetHeight) * k; let up = 0;
+    for (const o of hung) if (Math.abs(o.x - c.x) < w + o.w - 6 && c.y - up > o.y - o.up - 14 && c.y - up - 8 < o.y - o.up + o.h) up = c.y - (o.y - o.up - h - 8);
+    up = Math.max(0, Math.min(up, 96)); s.up = s.up === undefined ? up : s.up + (up - s.up) * 0.16; hung.push({ x: c.x, y: c.y, up, w, h });
+    s.li.style.opacity = f.figure && lit ? 1 : 0; s.li.style.zIndex = Math.round(100 + f.at[1] * 10); s.b.style.setProperty('--stake', `${(20 + s.up / k).toFixed(0)}px`); s.li.style.transform = `translate3d(${c.x.toFixed(1)}px,${(c.y - s.up).toFixed(1)}px,0) scale(${k.toFixed(3)})`;
   }
 }
 
@@ -255,7 +263,7 @@ function board() {
 }
 
 async function walk() {
-  if (walking) return; const { list, sheet, go } = clipboard([], `${week(now())}, ${clock(now())}`); go.disabled = true; go.textContent = 'He’s out there'; show('board'); near = null; gary.say(''); gary.look('gone');
+  if (walking) return; body.classList.add('out'); const { list, sheet, go } = clipboard([], `${week(now())}, ${clock(now())}`); go.disabled = true; go.textContent = 'He’s out there'; show('board'); near = null; gary.say(''); gary.look('gone');
   let over = false, done = false, wake = () => {}; const queue = [];
   walking = { stop() { over = true; wake(); } };
   const pause = (s) => Promise.race([sleep(over ? 0 : calm.matches ? Math.min(s, 1.2) : s), new Promise((ok) => (wake = ok))]);
@@ -281,7 +289,7 @@ async function walk() {
       else if (s.do === 'home') { yard.overview(steer); await pause(0.6); gary.look('sip'); walking && (walking.home = true); const w = walking; walking = null; gary.say(s.line, { face: 'plain', stay: 9 }); walking = w; }
     }
     await reading; take(await api('lawn')); breathe();
-  } finally { walking = null; hang(); gary.look('plain'); go.disabled = false; go.textContent = 'Walk it again'; for (const s of yard.stands.values()) s.mark = 0; for (const p of lawn.up) if (!yard.stands.has(p.id)) bring(p); for (const id of [...yard.stands.keys()]) if (!promise(id)) yard.remove(id); hang(); if (over) { show(null); yard.overview(steer); } }
+  } finally { walking = null; body.classList.remove('out'); hang(); gary.look('plain'); go.disabled = false; go.textContent = 'Walk it again'; for (const s of yard.stands.values()) s.mark = 0; for (const p of lawn.up) if (!yard.stands.has(p.id)) bring(p); for (const id of [...yard.stands.keys()]) if (!promise(id)) yard.remove(id); hang(); if (over) { show(null); yard.overview(steer); } }
 }
 
 // ---------------------------------------------------------------- the garage, the small print
@@ -295,7 +303,7 @@ function about() {
   const d = $('#about'); d.replaceChildren(el('h2', {}, 'How this works'), el('p', {}, 'Everybody you promised something stands on your front lawn. A promise with a day loses air until that day, then falls on its face. A promise without a day loses half its air every week. Only what you really do puts air back.'),
     el('h3', {}, 'Gary'), el('p', {}, 'Gary is a program with a language model. He runs on a Sprite, a small computer at Fly.io that sleeps while nobody looks at the lawn. He hears what you promised, weighs what you did, drafts letters, and every morning reads the letters you’ve sent.'),
     el('h3', {}, 'What he can’t do'), el('ul', {}, el('li', {}, 'Send anything. Only your own click does that.'), el('li', {}, 'Make things up. Whoever he puts on the lawn needs a sentence from your letter, word for word, and the server checks it.'), el('li', {}, 'Lose your keys. He has none: mail and model are reached through Fly.io’s gateway, which keeps the keys outside his machine.')),
-    lawn?.as === 'visitor' && el('p', {}, 'This lawn is a sample and yours alone. Sam, the people and the letters are made up. It is forgotten when you leave.'), el('p', {}, 'The figures are cloth and air, moved by your own computer, stitch by stitch.'), el('div.row', {}, el('button.go', { onclick: () => d.close() }, 'All right')));
+    lawn?.as === 'visitor' && el('p', {}, 'This lawn is a sample and yours alone. Sam, the people and the letters are made up. It is forgotten within a day.'), el('p', {}, 'The figures are cloth and air, moved by your own computer, stitch by stitch.'), el('div.row', {}, el('button.go', { onclick: () => d.close() }, 'All right')));
   d.showModal();
 }
 
@@ -335,9 +343,9 @@ export async function start() {
   $('#whose').append(lawn.as === 'visitor' ? 'A sample lawn, yours to try. Sam, the people and the letters are made up. ' : lawn.as === 'neighbor' ? 'You’re a neighbor. You see who stands here, not what they’re owed. ' : '', el('button', { onclick: about }, 'How this works'));
   if (neighbor) { $('#told').hidden = $('#corner').hidden = true; }
   hang();
-  const canvas = $('#yard'), size = () => { yard.size(innerWidth, innerHeight); if (near) { yard.frame(room()); yard.closeup(near); } else yard.overview(steer); };
+  const canvas = $('#yard'), size = () => { yard.size(innerWidth, innerHeight); yard.foot = (innerHeight - $('#told').offsetTop + 76) / innerHeight; for (const s of signs.values()) s.w = s.h = undefined; if (near) { yard.frame(room()); yard.closeup(near); } else yard.overview(steer); };
   try { yard = new Yard(canvas, { dots: q.has('dots') ? +q.get('dots') : undefined, workers: q.has('workers') ? +q.get('workers') : undefined, still: calm.matches }); yard.size(innerWidth, innerHeight); await yard.build(new URL('./', import.meta.url).href); } catch (e) { console.error(e); body.classList.add('plain'); body.classList.remove('dark'); gary.say('Your computer can’t draw the lawn. The boxes still work.', { stay: 12 }); return; }
-  addEventListener('resize', size); size(); if (small.matches) steer = 0.5; yard.overview(steer); yard.jump(); yard.lights([0, 0, 0, 0, 0.6]); hands(canvas);
+  addEventListener('resize', size); size(); yard.overview(steer); yard.jump(); yard.lights([0, 0, 0, 0, 0.6]); hands(canvas);
   await Promise.all(lawn.up.map((p) => bring(p)));
   if (!q.has('film')) run();
   globalThis.lawnTest = { yard, lawn: () => lawn, open, shut, board, walk, garage, about, lightsOn, gary, place, breathe, chase, signs, noise, ready: true };

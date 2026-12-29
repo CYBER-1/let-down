@@ -7,7 +7,7 @@
 
 import { airAt, stance, WORTH } from '../site/air.js';
 import { COLOURS, HATS, PROPS, sewable } from '../site/words.js';
-import { WHO, line, spoken } from './gary.js';
+import { WHO, invented, line, spoken } from './gary.js';
 import { byHeart } from './lines.js';
 import { dayOf, evening, sew, weigh, whichDay } from './rules.js';
 
@@ -79,6 +79,7 @@ export async function walk({ book, mail, brain, gary, tell = () => {}, most = 34
       const p = find(a.promise), body = String(a.body ?? '').replace(/\s*[\u2013\u2014]\s*/g, ', ').trim();
       if (body.length < 20 || body.length > 900) throw new Error('two to four sentences are needed');
       if (/\[[^\]]+\]/.test(body)) throw new Error('no blanks in brackets');
+      const made = invented(body, gary.about(p)); if (made) throw new Error(`nobody named a day, but the letter says "${made}"; leave it out`);
       book.write('letter', { id: p.id, about: 'next', subject: String(a.subject ?? '').slice(0, 60) || 'Still on my list', body });
       step({ do: 'wrote', id: p.id, who: p.who, subject: String(a.subject ?? '').slice(0, 60) });
       return 'The draft is with the owner.';

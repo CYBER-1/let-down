@@ -35,8 +35,14 @@ export function whichDay(text, today) {
   if (/\bnext week\b/.test(s)) return plus(today, ((5 - now + 7) % 7) + 7);
   if (/\b(this|the end of the) week\b/.test(s)) return plus(today, (5 - now + 7) % 7);
   if (/\bnext month\b/.test(s)) return plus(today, 30);
+  if (/\bend of the month\b/.test(s)) return plus(`${plus(`${today.slice(0, 7)}-28`, 5).slice(0, 7)}-01`, -1);
+  if (/\b(end of the year|new year'?s eve)\b/.test(s)) return `${today.slice(0, 4)}-12-31`;
+  if (/\bchristmas\b/.test(s)) return `${+today.slice(0, 4) + (today.slice(5) > '12-25' ? 1 : 0)}-12-25`;
   return null;
 }
+
+// The day at the end of a promise, which goes on the calendar and not on the sign
+const WHEN = new RegExp(`,? ?\\b(?:(?:by|before|on|until|at|over) )?(?:the |this |next |the end of the |the end of |end of )*(?:today|tonight|tomorrow(?: night| morning)?|this evening|week|weekend|month|new year(?:'s)?(?: day| eve)?|christmas|(?:${WEEK.map((x) => `${x}s?|${x.slice(0, 3)}`).join('|')})(?: (?:night|morning|evening|afternoon))?|(?:${MONTHS.map((x) => `${x}|${x.slice(0, 3)}`).join('|')})\\.? \\d{1,2}(?:st|nd|rd|th)?|20\\d\\d-\\d\\d-\\d\\d|in (?:a couple of|an?|\\w+) (?:day|week|month)s?)$`, 'i');
 
 const seed = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const KIN = [
@@ -61,9 +67,9 @@ export function parse(text, today) {
   let who, what, m;
   if ((m = clean.match(/^(?:i )?(?:told|promised|said to|swore to) (.+?),? (?:that )?(?:i'd|i would|i'll|i will|to) (.+)$/i))) [, who, what] = m;
   else if ((m = clean.match(/^(.+?): (.+)$/))) [, who, what] = m;
-  else if ((m = clean.match(/^(?:i(?:'ll| will| have to| need to| must| should|'d) )?(call|write|text|visit|pay|meet|help|email|see|thank|pick up) (?!it|the |a )([\w' ]+?)( .+|$)/i))) { who = m[2]; what = clean.replace(/^i(?:'ll| will| have to| need to| must| should|'d) /i, ''); }
+  else if ((m = clean.match(/^(?:i(?:'ll| will| have to| need to| must| should|'d) )?(call|write|text|visit|pay|meet|help|email|see|thank|pick up) (?!it|the |a )([\w'. ]+?)( .+|$)/i))) { what = clean.replace(/^i(?:'ll| will| have to| need to| must| should|'d) /i, ''); who = `${m[2]}${m[3]}`.match(/^(?:my |our )?(?:[A-Z][\w'.]*(?: [A-Z][\w'.]*)*|\w+)/)?.[0] ?? m[2]; }
   if (!who || !what) return null;
-  what = what.replace(/[.!]+$/, '').replace(/,? ?\b(by|before|on|until) (the )?((next|this) )?(sun|mon|tues?|wed(nes)?|thur?s?|fri|sat(ur)?)(day)?\b.*$/i, '').replace(/,? ?\b(by |before |until )?(today|tonight|tomorrow|(this|next) (week|weekend|month)|the weekend|in (a|an|\w+) (days?|weeks?|months?))$/i, '').trim();
+  what = what.replace(/[.!]+$/, '').replace(WHEN, '').replace(WHEN, '').trim();
   who = who.replace(/^(my|our|the) /i, '').trim();
   return { who: who.slice(0, 1).toUpperCase() + who.slice(1, 28), what: (what || clean).slice(0, 90), due: whichDay(clean, today) };
 }

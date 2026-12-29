@@ -47,8 +47,9 @@ export function lawn({ data = process.env.LETDOWN_DATA ?? join(HERE, 'data'), zo
     const c = cookies(req);
     if (c.gate && same(c.gate, key)) return own;
     if (c.yard && visitors.has(c.yard)) { const y = visitors.get(c.yard); visitors.delete(c.yard); visitors.set(c.yard, y); return y; }
+    for (const [k, v] of visitors) if (now() - v.at > 864e5) visitors.delete(k);
     const who = randomBytes(9).toString('base64url'), ai = paid(brain, purse, who);
-    const y = { owner: false, book: sampleBook(now, zone), brain: ai, mail: sampleMail(now, zone), gary: new Gary(ai, { zone, name: 'Sam', now }), slips: new Map() };
+    const y = { owner: false, at: now(), book: sampleBook(now, zone), brain: ai, mail: sampleMail(now, zone), gary: new Gary(ai, { zone, name: 'Sam', now }), slips: new Map() };
     visitors.set(who, y);
     while (visitors.size > 400) visitors.delete(visitors.keys().next().value);
     res.setHeader('set-cookie', `yard=${who}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400${safe(req)}`);

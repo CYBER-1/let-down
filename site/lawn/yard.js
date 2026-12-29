@@ -70,9 +70,11 @@ export class Yard {
     s.ropes = s.tie.map((r) => { const a = put(p[3 * r.point], p[3 * r.point + 1], p[3 * r.point + 2]), b = put(...r.stake), l = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); return [a, b, Math.sqrt(Math.max(0, r.long * r.long - l * l)) * 0.35]; });
   }
 
-  // ---- camera. `room`: the part of the window that no panel covers, [left, top, right, bottom] from 0 to 1
+  // ---- camera. `room`: the part of the window that no panel covers, [left, top, right, bottom] from 0 to 1.
+  // `foot`: how much of the window's height the line at the bottom covers, with one row of signs above it. The camera
+  // looks lower when they would not fit
   frame(room = [0, 0, 1, 1]) { this.room = room; }
-  overview(x = 0) { const wide = this.aspect > 1; this.goal = { ...this.goal, x, y: wide ? 2.35 : 2.2, z: wide ? 11.8 : 9.4, tx: x * 0.92, ty: wide ? 1.9 : 1.75, tz: 0, fov: 0.6 }; this.near = null; }
+  overview(x = 0) { const wide = this.aspect > 1; const aside = wide ? this.aside ?? 0.75 : 0, far = (wide ? 11.8 : 9.4) - 1.62, high = (2 * Math.tan(0.3) * far) / Math.min(1, this.aspect), lift = Math.max(0, Math.min(1.35, (wide ? 1.96 : 1.83) - high * (0.5 - (this.foot ?? 0)))); this.goal = { ...this.goal, x: x + aside, y: wide ? 2.35 : 2.2, z: wide ? 11.8 : 9.4, tx: x * 0.92 + aside, ty: (wide ? 1.9 : 1.75) - lift, tz: 0, fov: 0.6 }; this.near = null; }
   closeup(id) {
     const s = this.stands.get(id); if (!s) return; this.near = id;
     const [x, z] = s.at, [l, t, r, b] = this.room ?? [0, 0, 1, 1], free = Math.min((r - l) * this.aspect * 1.15, (b - t)), tall = Math.max(1.15, Math.min(2.45, s.high)), far = (tall + 0.42) / Math.max(0.3, free) / (2 * Math.tan(0.24)), high = far * Math.tan(0.24) * 2;
@@ -90,6 +92,7 @@ export class Yard {
     const list = [];
     for (const s of this.stands.values()) { if (!s.figure) continue; this.settle(s); s.light += (s.lamp * (0.35 + 0.65 * Math.min(1, s.air * 1.6)) - s.light) * Math.min(1, dt * 5); list.push(s); }
     if (this.near) this.closeup(this.near);
+    const h = this.scene.house; if (h) h.near = (h.near ?? 0) + ((this.near ? 1 : 0) - (h.near ?? 0)) * Math.min(1, dt * 3);
     const g = this.goal, a = this.at;
     for (const k of ['x', 'y', 'z', 'tx', 'ty', 'tz', 'fov']) spring(a, k, g[k], dt, 3.4);
     const sway = this.still ? 0 : 1, ex = a.x + this.lookAside[0] * 0.35 + 0.05 * Math.sin(this.time * 0.23) * sway, ey = Math.max(0.35, a.y - this.lookAside[1] * 0.18 + 0.03 * Math.sin(this.time * 0.31) * sway);

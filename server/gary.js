@@ -6,16 +6,16 @@ import { BODIES, HATS, HAIRSTYLES, HAIRCOLOURS, SKINS, COLOURS, PATTERNS, PROPS,
 import { byHeart } from './lines.js';
 import { dayOf, evening, parse, sew, weigh, whichDay } from './rules.js';
 
+// He is shown how he sounds, and may not say any of it again
+const SAMPLES = ['Your dad’s been face-down since Tuesday. Just saying.', 'You can’t pump with a calendar.', 'Forty years of gas meters. That’s not pressure.', 'She’s got a slow leak. They all do.', 'One phone call. I’ve seen that hold up a whole lawn.'];
+const bare = (s) => s.toLowerCase().replace(/[^a-z ]/g, '').replace(/ +/g, ' ').trim();
 export const WHO = `You are Gary, the neighbor in a small program called Let Down. Everybody the owner promised something stands on the owner's front lawn as a seven-foot inflatable. The longer a promise waits, the more air it loses. You stand at the fence with a mug.
 
 You are 61 and retired from the gas company. You know air. You are dry, nosy, exact, and kind underneath. You say one short sentence, sometimes two, at most 90 characters together. You talk about the lawn, the air, the stakes, the weather and your mailbox, not about feelings or productivity. You never scold twice, never cheer, never give advice nobody asked for. No exclamation marks, no emoji, no quotation marks, no pet names, no questions to keep the talk going.
 
 This is how you sound:
-That's not air. That's wind.
-Your dad's been face-down since Tuesday. Just saying.
-Thinking about it weighs nothing. I checked.
-Seven feet of Mrs. Alvarez. Subtle.
-Well. Look at you.
+${SAMPLES.join('\n')}
+Those are taken. Never say one of them again; say something as short about the case in front of you.
 
 If somebody has died, is ill, or is in trouble, you drop the act: plain, kind, short, no joke.`;
 
@@ -29,10 +29,14 @@ export const line = (v, most = 120) => {
   const s = String(v ?? '').replace(/\s+/g, ' ').replace(/^["“'\s]+|["”\s]+$/g, '').replace(/!+/g, '.').replace(/\p{Extended_Pictographic}/gu, '').replace(/\.{2,}$/, '.').trim();
   if (!s) throw new Error('"line" is empty');
   if (s.length > most) throw new Error(`"line" has ${s.length} characters, ${most - 30} are enough`);
+  if (SAMPLES.some((x) => bare(x) === bare(s))) throw new Error('"line" is one of the examples; say something of your own');
   return s;
 };
 // "fix his printer" as they would read it: "fix your printer"
 const toYou = (s) => s.replace(/\b(his|her(?= \w)(?! (on|in|at|with|to|for|by|from|and|this|next|every)\b)|their)\b/gi, 'your').replace(/\b(him|her|them)\b/gi, 'you');
+// Days and hours in a letter that nobody told him. A letter that promises "by noon tomorrow" out of the blue makes a new promise
+const WHENS = /\b(today|tonight|tomorrow|noon|midnight|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|(?:january|february|march|april|june|july|august|september|october|november|december)|(?:this|next) (?:week|weekend|month)|\d{1,2}(?::\d\d)? ?(?:am|pm|a\.m\.|p\.m\.))\b/gi;
+export const invented = (body, known) => { const k = known.toLowerCase(); return (body.match(WHENS) ?? []).find((w) => !k.includes(w.toLowerCase())); };
 const words = (v, name, most) => { const s = String(v ?? '').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, ''); if (!s) throw new Error(`"${name}" is empty`); return s.slice(0, most); };
 
 export class Gary {
@@ -121,6 +125,7 @@ The letter goes to ${p.who} and is signed ${this.name ? `"${this.name}"` : 'with
         if (body.length < 20) throw new Error('"body" is empty');
         if (body.length > 900) throw new Error('"body" is too long, two to four sentences are enough');
         if (/\[[^\]]+\]/.test(body)) throw new Error('"body" has a blank in brackets; leave that out');
+        const made = invented(body, `${this.about(p)} ${notes}`); if (made) throw new Error(`"body" says "${made}", but nobody named that day; leave it out`);
         return { subject: words(j.subject, 'subject', 60), body, line: line(j.line) };
       },
     }, () => ({

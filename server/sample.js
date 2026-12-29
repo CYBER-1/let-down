@@ -25,6 +25,10 @@ export function sampleBook(now, zone) {
   book.read({ t: t - 6 * DAY, kind: 'did', id: lena.id, said: 'Sent it. She got the place.', weight: 'done', line: 'Well. Look at you. Back in the box with Lena.' });
   const coach = put('Coach Ruiz', 'bring back the soccer balls', 40, null, null, { body: 'snowman', colour: 'blue', second: 'yellow', pattern: 'stripes', hat: 'cap', prop: 'ball' }, '');
   book.read({ t: t - 17 * DAY, kind: 'did', id: coach.id, said: 'All nine are back in the shed', weight: 'done', line: 'Nine balls. I counted when they left, too.' });
+  for (const [who, what, made, over, said] of [
+    ['Ben', 'give back his ladder', 58, 24, 'Walked it over. He’d bought a new one.'], ['Mom', 'drive her to the eye doctor', 33, 29, 'Drove her. We had pancakes after.'],
+    ['Lucia', 'fix the bell on her bike', 71, 63, 'New bell. It’s loud.'], ['Mr. Petrov', 'read his book of poems', 120, 88, 'Read all of it. Wrote him about the one with the plum tree.'], ['Jo', 'come to the recital', 97, 91, 'Third row. She saw me.'],
+  ]) { const p = put(who, what, made, null, null, {}, ''); book.read({ t: t - over * DAY, kind: 'did', id: p.id, said, weight: 'done', line: '' }); }
   return book;
 }
 

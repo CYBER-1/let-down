@@ -121,14 +121,16 @@ void main() {
   vec3 sky = mix(vec3(.050, .048, .082), vec3(.018, .028, .075), up) * corner;
   vec3 lit = cloth * (sky + vec3(.62, .40, .20) * pow(max(dot(n, normalize(vec3(.1, .35, -.92))) * .6 + .4, 0.), 2.) * .50 * corner + vec3(.50, .41, .31) * max(dot(n, normalize(vec3(-.5, .62, .6))) * .75 + .25, 0.) * .42 * corner);
   float edge = pow(1. - max(dot(n, v), 0.), 5.);
-  vec3 shine = around(reflect(-v, n)) * (.045 + .55 * edge) * mix(1., .55, loose);
+  // Where the cloth turns faster than the dots can show it, its shine is spread out instead of sparkling
+  vec3 nx = dFdx(n), ny = dFdy(n); float rough = dot(nx, nx) + dot(ny, ny);
+  vec3 shine = min(around(reflect(-v, n)) * (.045 + .55 * edge), 1.5) * mix(1., .55, loose) / (1. + 9. * rough);
   vec3 c = lit * (1. - .45 * clamp(stitch, 0., 1.)) + light + shine;
 
   // Snow that settled on whoever has been down for days
   float cover = smoothstep(.62 - .5 * dust, .95 - .35 * dust, n.y + (noise(C * 19.) - .5) * .5) * smoothstep(0., .12, dust);
   c = mix(c, vec3(.30, .34, .48) * (.55 + .45 * up) + light * .22, cover * .93);
   c += mark * vec3(1., .85, .55) * edge * 1.6;
-  dot0 = vec4(c, 1.);
+  dot0 = vec4(min(c, 5.), 1.);
 }`;
 
 export class Nylon {

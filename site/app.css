@@ -16,7 +16,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; touch-action:
 button:disabled { cursor: default; }
 :focus-visible { outline: 4px solid var(--yellow); outline-offset: 2px; box-shadow: 0 0 0 8px var(--ink); }
 [hidden] { display: none !important; }
-h2:focus { outline: 0; box-shadow: none; }
+h2:focus { outline: 0; box-shadow: none; } body.by-hand :is(button, a, h2):focus-visible { outline: 0; } body.by-hand :is(a, h2, .step, .pull):focus-visible { box-shadow: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #yard { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #yard.over { cursor: pointer; }
@@ -33,12 +33,13 @@ body:not(.dark) #night { opacity: 0; }
 #signs { position: fixed; inset: 0; list-style: none; padding: 0; pointer-events: none; z-index: 4; transition: opacity .3s; }
 #signs li { position: absolute; left: 0; top: 0; will-change: transform; }
 .sign { pointer-events: auto; position: relative; display: block; width: 150px; transform: translate(-50%, -8px) rotate(var(--tilt, 0deg)); text-align: center; background: #fffdf6; border: 3px solid var(--red); border-radius: 7px; padding: 7px 8px 8px; box-shadow: 0 5px 16px #06081a88, inset 0 0 0 2px #fffdf6; transition: transform .25s cubic-bezier(.3, 1.5, .5, 1); }
-.sign::before, .sign::after { content: ''; position: absolute; top: 100%; width: 3px; height: 20px; background: linear-gradient(#8a93ad, #59617c); }
+.sign::before, .sign::after { content: ''; position: absolute; top: 100%; width: 3px; height: var(--stake, 20px); background: linear-gradient(#8a93ad, #59617c); }
 .sign::before { left: 26%; } .sign::after { right: 26%; }
 .sign b { display: block; font: 400 var(--big, 23px)/1 Bagel, Arial, sans-serif; color: var(--red); overflow-wrap: anywhere; }
 .sign span { display: block; font: 700 15px/1.12 Box, 'Arial Narrow', Arial, sans-serif; margin-top: 4px; text-wrap: balance; }
 .sign i { position: absolute; right: -13px; top: -13px; font: 700 13px/1 Box, Arial, sans-serif; font-style: normal; background: var(--yellow); border: 2px solid var(--ink); border-radius: 5px; padding: 4px 6px; transform: rotate(7deg); white-space: nowrap; }
 @media (hover: hover) { .sign:hover { transform: translate(-50%, -14px) rotate(0deg) scale(1.05); } }
+body.near #whose, body.walking #whose { visibility: hidden; }
 body.near #signs { opacity: 0; } body.near .sign { pointer-events: none; visibility: hidden; }
 
 /* ---------------------------------------------------------------- the line that puts somebody up */
@@ -59,12 +60,12 @@ body.near #told, body.walking #told { transform: translate(-50%, 160%); opacity:
 @media (hover: hover) { #corner button:hover { background: var(--yellow); } }
 
 /* ---------------------------------------------------------------- Gary */
-#gary { position: fixed; z-index: 5; right: 0; bottom: -44px; width: 340px; height: 258px; pointer-events: none; transition: transform .6s cubic-bezier(.3, 1.2, .4, 1); }
+#gary { --wide: clamp(236px, 23.6vw, 372px); position: fixed; z-index: 5; right: 0; bottom: calc(var(--wide) * -.13); width: var(--wide); height: calc(var(--wide) * .758); pointer-events: none; transition: transform .6s cubic-bezier(.3, 1.2, .4, 1); }
 #gary.away #face img { transform: translateY(75%); }
 #face { position: absolute; inset: 0; }
 #face img { position: absolute; right: 0; bottom: 0; width: 100%; display: block; opacity: 0; transition: transform .5s cubic-bezier(.3, 1.3, .4, 1); }
 #face img.on { opacity: 1; }
-#says { position: absolute; right: 26px; bottom: 236px; width: max-content; max-width: min(320px, calc(100vw - 40px)); background: #fff; border: 4px solid var(--ink); border-radius: 20px; padding: 12px 18px 14px; font: 700 20px/1.25 Talk, Arial, sans-serif; text-wrap: balance; box-shadow: 0 8px 24px #06081a88; opacity: 0; transform: translateY(14px) scale(.94); transform-origin: 70% 100%; transition: opacity .18s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+#says { position: absolute; right: 26px; bottom: calc(var(--wide) * .7); width: max-content; max-width: min(320px, calc(100vw - 40px)); background: #fff; border: 4px solid var(--ink); border-radius: 20px; padding: 12px 18px 14px; font: 700 20px/1.25 Talk, Arial, sans-serif; text-wrap: balance; box-shadow: 0 8px 24px #06081a88; opacity: 0; transform: translateY(14px) scale(.94); transform-origin: 70% 100%; transition: opacity .18s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
 #says.on { opacity: 1; transform: none; }
 #says::after { content: ''; position: absolute; right: 74px; bottom: -25px; width: 34px; height: 26px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26'%3E%3Cpath d='M2 0c4 10 12 18 28 23C24 17 22 8 23 0z' fill='%23fff'/%3E%3Cpath d='M2 1c4 9 12 17 28 22C24 17 22 9 23 1' fill='none' stroke='%231b2145' stroke-width='4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E"); }
 #says.care { font-weight: 500; font-size: 18px; text-wrap: pretty; }
@@ -141,25 +142,25 @@ body.near #told, body.walking #told { transform: translate(-50%, 160%); opacity:
 .flat { color: #fff; padding: 30px; }
 
 /* ---------------------------------------------------------------- phones */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
   #whose { font-size: 14px; max-width: calc(100vw - 230px); top: calc(12px + var(--top)); left: 14px; }
   #corner { gap: 8px; right: 12px; top: calc(10px + var(--top)); } #corner button { width: 50px; height: 50px; } #corner svg { width: 32px; height: 32px; }
-  #told { z-index: 7; width: calc(100vw - 20px); bottom: calc(12px + var(--low)); flex-wrap: wrap; } #told label { font-size: 19px; padding: 0 12px 2px; border-radius: 11px 0 0 0; height: 52px; border-bottom: 4px solid var(--ink); } #told input { padding: 12px; font-size: 17px; border-bottom: 4px solid var(--ink); height: 52px; border-radius: 0 11px 0 0; } #told button { flex: 1 1 100%; margin: 7px; }
+  #told { z-index: 7; width: min(560px, calc(100vw - 20px)); bottom: calc(12px + var(--low)); flex-wrap: wrap; } #told label { font-size: 19px; padding: 0 12px 2px; border-radius: 11px 0 0 0; height: 52px; border-bottom: 4px solid var(--ink); } #told input { padding: 12px; font-size: 17px; border-bottom: 4px solid var(--ink); height: 52px; border-radius: 0 11px 0 0; } #told button { flex: 1 1 100%; margin: 7px; }
   .sign { width: 128px; } .sign b { font-size: calc(var(--big, 23px) - 3px); } .sign span { font-size: 14.500px; }
-  #gary { width: 214px; height: 162px; bottom: calc(104px + var(--low)); } #says { right: 14px; bottom: 158px; font-size: 17px; max-width: min(300px, calc(100vw - 28px)); padding: 9px 14px 11px; border-radius: 16px; border-width: 3px; }
+  #gary { --wide: clamp(214px, 34vw, 300px); bottom: calc(104px + var(--low)); } #says { right: 14px; bottom: 158px; font-size: 17px; max-width: min(300px, calc(100vw - 28px)); padding: 9px 14px 11px; border-radius: 16px; border-width: 3px; }
   #box, #board { left: 0; right: 0; width: auto; top: auto; bottom: 0; transform: none; animation-name: rise; } @keyframes rise { from { transform: translateY(100%); } }
   .carton { max-height: 56dvh; border-radius: 16px 16px 0 0; border-width: 4px 0 0; box-shadow: 0 -10px 40px #06081aaa; padding-bottom: var(--low); }
-  .slim .lid { padding: 9px 16px 10px; } .slim .star, .slim .lid p { display: none; } .slim .lid h2 { font-size: 34px; }
+  .carton.slim { max-height: 70dvh; } .paper textarea { height: clamp(88px, calc(70dvh - 380px), 230px); } .inside { max-width: 640px; margin: 0 auto; } .slim .lid { padding: 9px 16px 10px; } .slim .star, .slim .lid p { display: none; } .slim .lid h2 { font-size: 34px; }
   .lid { padding: 14px 16px 12px; } .lid h2 { font-size: calc(var(--big, 62px) * .74); -webkit-text-stroke-width: 7px; } .star { width: 76px; height: 76px; font-size: 17px; top: 6px; } .lid p { font-size: 14px; margin-top: 6px; } .inside { padding: 13px 16px 18px; } .what { font-size: 27px; }
   .facts { grid-template-columns: 108px 1fr; gap: 12px; } .gauge { width: 108px; } .facts dd { font-size: 20px; }
   .do button { font-size: 18px; } .do svg { width: 38px; height: 38px; }
-  body.near #gary { bottom: calc(var(--sheet, 56dvh) - 40px); } body.walking #gary { bottom: calc(var(--sheet, 40dvh) - 26px); } body.near #whose, body.walking #whose { visibility: hidden; }
-  body.near #says { position: fixed; bottom: auto; top: calc(70px + var(--top)); } body.near #says::after { right: 50px; }
-  .clip { border-radius: 16px 16px 0 0; border-width: 4px 0 0; padding: 26px 10px calc(10px + var(--low)); } .sheet { max-height: 24dvh; padding: 13px 14px; } body:not(.walking) .sheet { max-height: 50dvh; }
-  #garage { padding-left: 16px; padding-right: 16px; } #garage h2 { font-size: 40px; } .shelf { gap: 0 14px; padding: 18px 4px 0; } .kept { width: calc((100vw - 58px) / 2); } .kept b { font-size: 20px; }
+  body.near #gary { bottom: calc(var(--sheet, 56dvh) - 40px); } body.walking #gary { bottom: calc(var(--sheet, 40dvh) - 26px); } body.near #says { position: fixed; bottom: auto; top: calc(72px + var(--top)); right: 10px; max-width: 47vw; font-size: 16px; } body.near #says::after { right: 50px; }
+  .clip { border-radius: 16px 16px 0 0; border-width: 4px 0 0; padding: 26px 10px calc(10px + var(--low)); } .sheet { max-height: 46dvh; padding: 13px 14px; } body.out .sheet { max-height: 24dvh; }
+  #garage { padding-left: 16px; padding-right: 16px; } #garage h2 { font-size: 40px; } .shelf { gap: 0 14px; margin-left: calc(-16px - var(--left)); margin-right: calc(-16px - var(--right)); padding: 18px 16px 0; } .kept { width: calc((100vw - 58px) / 2); } .kept b { font-size: 20px; }
 }
-@media (max-height: 560px) and (min-width: 600px) {
-  #box, #board { width: min(390px, 46vw); left: calc(10px + var(--left)); } .carton { max-height: calc(100dvh - 16px); } .lid h2 { font-size: calc(var(--big, 62px) * .6); } .star { width: 72px; height: 72px; font-size: 16px; top: 4px; } .lid { padding: 10px 16px; } #gary { width: 210px; height: 160px; } #says { right: 14px; bottom: 156px; font-size: 16px; max-width: 250px; } #told { bottom: 10px; width: calc(100vw - 260px); left: calc(50% - 90px); } #told input { padding: 10px; } .sheet { max-height: calc(100dvh - 110px); } #whose { max-width: 40vw; }
+@media (max-width: 760px) and (max-height: 720px) and (max-aspect-ratio: 1/1) { #told { flex-wrap: nowrap; } #told label { font-size: 17px; padding: 0 10px 2px; border-radius: 11px 0 0 11px; border-bottom: 0; } #told input { border-bottom: 0; padding: 10px 8px; font-size: 16px; } #told button { flex: none; font-size: 16px; padding: 8px 10px 10px; margin: 5px; } #gary { bottom: calc(44px + var(--low)); } }
+@media (max-height: 560px) and (min-width: 600px) and (min-aspect-ratio: 1/1) {
+  #box, #board { width: min(390px, 46vw); left: calc(10px + var(--left)); } .carton { max-height: calc(100dvh - 16px); } .lid h2 { font-size: calc(var(--big, 62px) * .6); } .star { width: 72px; height: 72px; font-size: 16px; top: 4px; } .lid { padding: 10px 16px; } #gary { --wide: 210px; } #says { right: 14px; bottom: 146px; font-size: 16px; max-width: 250px; } #told { bottom: 10px; width: calc(100vw - 260px); left: calc(50% - 90px); } #told input { padding: 10px; } .sheet { max-height: calc(100dvh - 110px); } #whose { max-width: 40vw; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
 @media (forced-colors: active) { .sign, .go, .do button, #told { border: 2px solid ButtonText; } }

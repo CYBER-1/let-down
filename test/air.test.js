@@ -1,26 +1,34 @@
-import test from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { figure } from '../site/figure/people.js';
 import { skin } from '../site/figure/mesh.js';
 import { load, Soft } from '../site/figure/soft.js';
+import { PROPS, sewable } from '../site/words.js';
+import { PROPS as SEWN } from '../site/figure/props.js';
 
 await load(readFileSync(new URL('../site/soft.wasm', import.meta.url)));
-const tall = (s) => { let y = 0; const p = s.places; for (let i = 1; i < p.length; i += 3) y = Math.max(y, p[i]); return y; };
+const shape = figure({ body: 'person', hat: 'santa', moustache: true, glasses: true, prop: 'printer' }), cloth = skin(shape);
 
-test('an inflatable stands with air in it and lies down without', () => {
-  const shape = figure({ body: 'person', hat: 'santa', moustache: true, glasses: true, prop: 'printer' });
-  let t = performance.now();
-  const s = skin(shape);
-  console.log(`sewn in ${(performance.now() - t).toFixed(0)} ms: ${s.places.length / 3} points, ${s.triangles.length / 3} triangles, ${s.edges.length / 2} threads, ${shape.top.toFixed(2)} m`);
-  const high = [];
-  for (const air of [1, 0.7, 0.5, 0.35, 0.2, 0]) {
-    const one = new Soft(s);
-    t = performance.now();
-    one.settle(air, 6, [0.3, 0.1]);
-    high.push(tall(one));
-    console.log(`air ${air}: ${high.at(-1).toFixed(2)} m high, ${((performance.now() - t) / 360).toFixed(2)} ms a picture, gas ${one.air.toFixed(2)}`);
-    assert.ok([...one.places].every(Number.isFinite));
-  }
-  assert.ok(high[0] > 0.95 * shape.top && high.at(-1) < 0.45 * shape.top);
+// Four seconds with this much air: how high does it stand, and does it hold still?
+function after(air) {
+  const one = new Soft(cloth, { tall: shape.top });
+  for (let i = 0; i < 240; i++) one.step(1 / 60, air, [0.3, 0.1]);
+  let high = 0, fast = 0;
+  for (let i = 1; i < one.places.length; i += 3) high = Math.max(high, one.places[i]);
+  for (const v of one.speeds) fast += v * v;
+  return { high, fast: Math.sqrt(fast / one.nv) };
+}
+
+test('an inflatable stands with air in it, bows with half of it, and lies down without', () => {
+  const full = after(1), half = after(0.45), none = after(0);
+  assert.ok(full.high > 0.93 * shape.top, `full: ${full.high}`);
+  assert.ok(half.high < 0.9 * full.high && half.high > none.high, `half: ${half.high}`);
+  assert.ok(none.high < 0.35 * shape.top, `none: ${none.high}`);
+  for (const r of [full, half, none]) assert.ok(r.fast < 1.2, `it settles: ${r.fast}`);
+});
+
+test('every thing the word list knows can be sewn', () => {
+  assert.deepEqual(Object.keys(PROPS).sort(), Object.keys(SEWN).sort());
+  for (const prop of Object.keys(PROPS)) assert.ok(figure(sewable({ prop })).parts.length > 5, prop);
 });

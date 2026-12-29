@@ -1,0 +1,10 @@
+{
+  "name": "let-down",
+  "version": "1.0.0",
+  "description": "Everybody you promised something stands on your front lawn as a giant inflatable. Let them down and they go down.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server/index.js", "test": "node --test test/*.test.js" }
+}

@@ -75,8 +75,8 @@ export function parse(text, today) {
 }
 
 export function weigh(said) {
-  const s = said.toLowerCase();
-  if (/\b(done|did it|finished|fixed it|sent it|delivered|paid|kept|all of it|it's over|completed)\b/.test(s) && !/\b(not|almost|nearly|half|haven't|didn't)\b/.test(s)) return 'done';
+  const s = said.toLowerCase().replace(/’/g, "'");
+  if (/\b(done|did it|finished|fixed it|sent it|delivered|returned|gave (it|them|him|her) (back|to)|took (it|them) (back|over)|(it's|it is|they're|they are) (back|there|home)|paid|kept|all of it|it's over|completed)\b/.test(s) && !/\b(not|almost|nearly|half|haven't|didn't)\b/.test(s)) return 'done';
   if (/\b(will|going to|gonna|tomorrow|plan|planning|thought|thinking|meant to|want to|soon|busy|forgot|maybe|haven't|didn't|nothing)\b/.test(s)) return /\b(forgot|haven't|didn't|nothing)\b/.test(s) ? 'none' : 'wind';
   if (/\b(half|most|nearly|almost|drove|built|wrote|spent)\b/.test(s)) return 'big';
   return s.trim().split(/\s+/).length > 2 ? 'small' : 'none';

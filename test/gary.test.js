@@ -26,6 +26,7 @@ test('a promise is understood without a model, and its day stays off the sign', 
 });
 
 test('wind is not air', () => {
+  assert.equal(weigh('It’s back on her porch, washed'), 'done');
   assert.equal(weigh('I will do it tomorrow'), 'wind');
   assert.equal(weigh('Bought the roller, seven dollars'), 'small');
   assert.equal(weigh('Fixed it. It prints.'), 'done');

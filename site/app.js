@@ -201,9 +201,11 @@ async function letter(p, about, notes = '') {
   const subject = el('input', { id: 'subject', value: r.subject, 'aria-label': 'Subject', maxlength: 100 }), text = el('textarea', { 'aria-label': 'The letter', maxlength: 3000 }); text.value = r.body;
   // On your own lawn Gary goes on Bcc, so he sees that the letter has left
   const gary_ = lawn.mail?.address, mail = () => `mailto:?${gary_ ? `bcc=${encodeURIComponent(gary_)}&` : ''}subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(text.value)}`;
+  const copy = (look) => el(`button.${look}`, { type: 'button', onclick: async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(text.value); } catch { text.select(); document.execCommand?.('copy'); } b.textContent = 'Copied'; } }, 'Copy it');
+  const inMail = (look) => el(`a.${look}`, { href: '#', onclick: (e) => { e.currentTarget.href = mail(); } }, 'Open in my mail');
   const sent = async () => { if (about === 'down') { plug(p); return; } try { const w = await api('did', { id: p.id, said: `Wrote to them: ${subject.value}` }); held.add(p.id); weighed(p, w.strokes ? w : { ...w, weight: 'small', strokes: 2 }); } catch (e) { gary.say(e.message, { face: 'brow' }); } };
   carton(p, el('div', {}, el('div.paper', {}, subject, text), el('p', { style: 'margin-top:10px;font-size:15.500px' }, gary_ ? 'Nothing is sent from here. Open it in your mail: Gary is on Bcc, so he sees that it left.' : 'Nothing is sent from here. Copy it, or open it in your mail.'),
-    el('div.row', {}, el('button.go', { type: 'button', onclick: async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(text.value); b.textContent = 'Copied'; } catch { text.select(); document.execCommand?.('copy'); b.textContent = 'Copied'; } } }, 'Copy it'), el('a.plain', { href: '#', onclick: (e) => { e.currentTarget.href = mail(); } }, 'Open in my mail')),
+    el('div.row', {}, gary_ ? [inMail('go'), copy('plain')] : [copy('go'), inMail('plain')]),
     el('div.row', {}, el('button.go', { type: 'button', onclick: sent }, about === 'down' ? 'I’ve told them' : 'I sent it'), back(p))));
   // The page is as long as the letter, as far as there is room
   if (!small.matches) { text.style.height = '0'; text.style.height = `${Math.floor(Math.max(150, Math.min(text.scrollHeight, innerHeight - 470)) / 30) * 30}px`; }

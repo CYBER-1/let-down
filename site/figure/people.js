@@ -114,12 +114,14 @@ export function figure(design) {
   const s = new Shape(), { head, r, hold, small = 1, antlers } = (BODIES[d.body] ?? BODIES.person)(s, d);
   const h = (x, y, z) => [head[0] + x * r, head[1] + y * r, head[2] + z * r];
   h.r = r;
+  // Hair and hats sit a little higher, so that the brows show
+  const raised = (x, y, z) => h(x, y + 0.12, z); raised.r = r;
   const hairy = d.body === 'person', hairs = HAIRS[d.hairColour] ?? HAIRS.brown;
-  if (hairy) (HAIR[d.hair] ?? HAIR.short)(s, h, hairs, d);
+  if (hairy) (HAIR[d.hair] ?? HAIR.short)(s, raised, hairs, d);
   if (d.moustache) for (const x of [-1, 1]) s.bone(h(0.1 * x, -0.42, 0.98), h(0.62 * x, -0.56, 0.78), 0.075, 0.048, hairy ? hairs : HAIRS.white);
   if (d.beard) s.ball(h(0, -0.72, 0.5), [r * 0.72, r * 0.6, r * 0.55], hairy ? hairs : HAIRS.white);
   if (antlers) HATS.antlers(s, h, d);
-  if (!antlers || d.hat !== 'antlers') (HATS[d.hat] ?? HATS.none)(s, h, d);
+  if (!antlers || d.hat !== 'antlers') (HATS[d.hat] ?? HATS.none)(s, raised, d);
   (PROPS[d.prop] ?? PROPS.parcel)(s, (x, y, z) => [hold[0] + x, hold[1] + y, hold[2] + z]);
   s.head = { at: head, r, kind: d.body, glasses: !!d.glasses, brows: d.brows ?? 'plain', mood: d.mood ?? 'hopeful', lips: !!d.lips, hair: hairs, small };
   s.lamps = [[0, 0.5, 0.05], [0, 1.15, 0.05], [head[0], head[1], 0]];

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Let Down</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Everybody you promised something stands on your front lawn as a giant inflatable. Let them down and they go down.">
+<meta name="theme-color" content="#0b0e22">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bagel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="dark">
+<canvas id="yard" aria-hidden="true"></canvas>
+<h1 class="sr">Let Down. Everybody you promised something stands on your front lawn as a giant inflatable.</h1>
+<p id="whose"></p>
+<ul id="signs" aria-label="On the lawn"></ul>
+<nav id="corner" aria-label="More"><button id="to-board"></button><button id="to-garage"></button><button id="sound" aria-pressed="false"></button></nav>
+<aside id="box" aria-label="A promise" hidden></aside>
+<aside id="board" aria-label="What Gary did" hidden></aside>
+<form id="told" autocomplete="off"><label for="promise">I told</label><input id="promise" maxlength="300" enterkeyhint="done" placeholder="Dad I’d fix his printer by Sunday"><button>Put them up</button></form>
+<div id="gary" class="away"><p id="says" aria-live="polite"></p><div id="face" aria-hidden="true"></div></div>
+<section id="garage" aria-label="The garage" hidden></section>
+<dialog id="about"></dialog>
+<div id="night"><p>Finding the timer…</p></div>
+<noscript><p class="flat">This lawn needs JavaScript. The figures on it are moved by your own computer.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

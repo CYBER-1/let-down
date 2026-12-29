@@ -107,7 +107,7 @@ No game engine, no framework, no packages: 1.6 MB for the whole page.
 npm test
 ```
 
-31 tests with a pretend gateway, a pretend mailbox and a pretend Box: how air is lost, what days people mean, quotes
+32 tests with a pretend gateway, a pretend mailbox and a pretend Box: how air is lost, what days people mean, quotes
 that aren't in the letter, letters with invented dates, a model that talks nonsense, a visitor who asks for somebody
 else's lawn.
 

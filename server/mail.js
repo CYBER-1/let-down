@@ -3,6 +3,8 @@
 // from the owner's own address, and of each one only what the owner wrote; what other people said below it is cut off
 // before he sees it. Nothing in this program can send a letter.
 
+import { randomInt } from 'node:crypto';
+
 const LEFT = ['spam', 'blocked', 'trash', 'unauthenticated'];   // letters with one of these labels stay closed
 export const address = (s) => (String(s ?? '').match(/<([^<>]+)>\s*$/)?.[1] ?? String(s ?? '')).trim().toLowerCase();
 
@@ -27,14 +29,21 @@ export class Mail {
     return this.gateway.call(c, [`v0/${path}`, path], more);
   }
 
-  // Gary's address: the mailbox that is there already, or a new one
-  async address() {
-    if (!this.box) {
-      const { inboxes = [] } = await this.call('inboxes?limit=50');
-      const box = inboxes.find((b) => /gary/i.test(`${b.display_name ?? ''} ${b.email ?? b.inbox_id}`)) ?? inboxes[0] ?? await this.call('inboxes', { method: 'POST', json: { display_name: 'Gary, next door' } });
-      this.box = box.inbox_id;
-    }
+  // Gary's address: the mailbox with his name on it, or a new one. With a key that can't make one, the first there is
+  address() {
+    this.box ??= this.settle().catch((e) => { this.box = undefined; throw e; });
     return this.box;
+  }
+  async settle() {
+    const { inboxes = [] } = await this.call('inboxes?limit=50');
+    const his = inboxes.find((b) => /gary/i.test(`${b.display_name ?? ''} ${b.email ?? b.inbox_id}`));
+    if (his) return his.inbox_id;
+    let problem;
+    for (const username of ['gary.next.door', `gary.next.door.${randomInt(100, 1000)}`, undefined]) {   // the first one may be taken
+      try { return (await this.call('inboxes', { method: 'POST', json: { username, display_name: 'Gary, next door', client_id: 'let-down-gary' } })).inbox_id; } catch (e) { problem = e; }
+    }
+    if (inboxes[0]) return inboxes[0].inbox_id;
+    throw problem;
   }
 
   // The letters he was shown since then, newest first: [{ id, date, to, subject, text }]

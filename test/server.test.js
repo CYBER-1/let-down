@@ -61,12 +61,12 @@ test('Gary writes a letter, and nobody can make him send it', async () => {
 
 test('Gary gets a mailbox, and only the owner says whose letters he opens', async () => {
   const mine = async (cookie) => (await (await fetch(`${at}/api/lawn`, { headers: { cookie } })).json()).mail;
-  assert.deepEqual(await mine(owner()), { address: 'gary@mail.example', from: '' });
+  assert.deepEqual(await mine(owner()), { address: 'gary.next.door@mail.example', from: '' });
   assert.equal(g.inboxes.length, 1);
   assert.equal((await post('from', { address: 'thief@example.com' })).status, 403);
   assert.equal((await post('from', { address: 'not an address' }, owner())).status, 400);
   assert.equal((await post('from', { address: 'Robin@example.com' }, owner())).status, 200);
-  assert.deepEqual(await mine(owner()), { address: 'gary@mail.example', from: 'robin@example.com' });
+  assert.deepEqual(await mine(owner()), { address: 'gary.next.door@mail.example', from: 'robin@example.com' });
   assert.equal(g.inboxes.length, 1);
 });
 

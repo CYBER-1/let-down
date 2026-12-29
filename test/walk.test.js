@@ -71,7 +71,7 @@ test('what the model claims is checked against the letters', async (t) => {
 });
 
 test('without a model he still hangs up what the owner writes to him', async (t) => {
-  const letters = [{ timestamp: '2026-12-29T19:00:00Z', from: 'sam@example.com', to: ['Gary <gary@mail.example>'], subject: 'Dad', text: 'I told Dad I’d fix his printer by Sunday.' }], g = await fakeGateway({ letters, providers: ['agentmail'] }), book = new Book(null, now);
+  const letters = [{ timestamp: '2026-12-29T19:00:00Z', from: 'sam@example.com', to: ['Gary <gary.next.door@mail.example>'], subject: 'Dad', text: 'I told Dad I’d fix his printer by Sunday.' }], g = await fakeGateway({ letters, providers: ['agentmail'] }), book = new Book(null, now);
   t.after(() => g.close());
   const { steps, by } = await walk({ book, mail: new Mail(new Gateway({ places: [g.place] }), () => 'sam@example.com'), brain: nobody, gary: new Gary(nobody, { zone: ZONE, now }) });
   assert.equal(by, 'heart');
@@ -89,4 +89,12 @@ test('air: half a promise a week, and a day that passes empties it in three', ()
   const q = { ...p, due: NOON + 2 * 864e5 };
   assert.ok(Math.abs(airAt(q, q.due) - 0.35) < 0.001);
   assert.ok(airAt(q, q.due + 3 * 864e5) < 0.01);
+});
+
+test('Gary moves into a mailbox of his own', async (t) => {
+  const first = { inbox_id: 'robin-12@mail.example', email: 'robin-12@mail.example', display_name: 'AgentMail' };
+  const at = async (more) => { const g = await fakeGateway({ providers: ['agentmail'], ...more }); t.after(() => g.close()); const mail = new Mail(new Gateway({ places: [g.place] })); return [await Promise.all([mail.address(), mail.address()]), g.inboxes.length]; };
+  assert.deepEqual(await at({ inboxes: [first] }), [['gary.next.door@mail.example', 'gary.next.door@mail.example'], 2], 'not in the one that came with the account');
+  assert.match((await at({ taken: ['gary.next.door'] }))[0][0], /^gary\.next\.door\.\d{3}@/, 'somebody else has the name');
+  assert.deepEqual(await at({ inboxes: [first], narrow: true }), [['robin-12@mail.example', 'robin-12@mail.example'], 1], 'the key may not make one');
 });

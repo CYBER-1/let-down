@@ -3,8 +3,8 @@
 
 import { createServer } from 'node:http';
 
-export async function fakeGateway({ providers = ['openrouter', 'agentmail', 'box'], letters = [], model = () => '{}' } = {}) {
-  const asked = [], talks = [], files = [], folders = [], inboxes = [], messages = letters.map((l, i) => ({ message_id: `<m${i + 1}@mail.example>`, labels: ['received'], ...l }));
+export async function fakeGateway({ providers = ['openrouter', 'agentmail', 'box'], letters = [], model = () => '{}', inboxes = [], taken = [], narrow = false } = {}) {
+  const asked = [], talks = [], files = [], folders = [], messages = letters.map((l, i) => ({ message_id: `<m${i + 1}@mail.example>`, labels: ['received'], ...l }));
   const server = createServer(async (req, res) => {
     const parts = [];
     for await (const c of req) parts.push(c);
@@ -23,11 +23,15 @@ export async function fakeGateway({ providers = ['openrouter', 'agentmail', 'box
       return json(answer.status ? { error: answer } : { candidates: [{ content: { role: 'model', parts: answer } }] }, answer.status ?? 200);
     }
     if (provider === 'agentmail' && path === 'v0/inboxes') {
-      if (req.method === 'POST') inboxes.push({ inbox_id: 'gary@mail.example', email: 'gary@mail.example', display_name: JSON.parse(raw).display_name });
+      if (req.method === 'POST') {
+        const { username, display_name } = JSON.parse(raw), email = `${username}@mail.example`;
+        if (taken.includes(username) || narrow) return json({ name: 'IsTakenError' }, 403);
+        inboxes.push({ inbox_id: email, email, display_name });
+      }
       return json(req.method === 'POST' ? inboxes.at(-1) : { count: inboxes.length, inboxes });
     }
     const [, box, id] = path?.match(/^v0\/inboxes\/([^/]+)\/messages(?:\/(.+))?$/) ?? [];
-    if (provider === 'agentmail' && decodeURIComponent(box ?? '') === inboxes[0]?.inbox_id) {
+    if (provider === 'agentmail' && decodeURIComponent(box ?? '') === (inboxes.find((b) => b.display_name?.startsWith('Gary')) ?? inboxes[0])?.inbox_id) {
       const m = id && messages.find((x) => x.message_id === decodeURIComponent(id)); if (id && !m) return json({ error: 'not found' }, 404);
       return json(m || { count: messages.length, messages: messages.filter((x) => x.timestamp > url.searchParams.get('after')).map(({ text, ...x }) => ({ ...x, preview: text.slice(0, 40) })) });
     }

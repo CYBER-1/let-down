@@ -4,11 +4,12 @@
 //   node film/film.mjs log                              says what happens when
 //   node film/film.mjs still 12.5 a.jpg 30 b.jpg        draws some moments
 //   node film/film.mjs frames <folder> <part> <parts>   draws one part of the film; pictures that are there are left alone
-//   node film/film.mjs sound <fx.wav> <events.json>     the sounds of the page, and a list of who says what when
+//   node film/film.mjs sound <fx.wav> <events.json>     the sounds of the page, from the list of who does what when. Makes
+//                                                       the list first if it isn't there, which takes as long as the film
 //
 // CHROME is the browser, PLAYWRIGHT is where playwright-core is.
 
-import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { lawn } from '../server/index.js';
@@ -130,14 +131,17 @@ if (mode === 'still') {
   for (let k = Math.floor((all * part) / parts); k < Math.floor((all * (+part + 1)) / parts); k++) { const file = join(folder, `${String(k).padStart(5, '0')}.jpg`); if (existsSync(file)) continue; await go((k + 1) / RATE, true); await shoot(file); n++; }
   console.log(`${n} pictures, ${((Date.now() - start) / 1000 / Math.max(1, n)).toFixed(2)} s each`);
 } else if (mode === 'log' || mode === 'sound') {
-  for (let t = 5; t < LONG + 5; t += 5) await go(Math.min(t, LONG));
-  const events = await page.evaluate(() => film.log);
+  const there = mode === 'sound' && existsSync(rest[1]);
+  if (!there) for (let t = 5; t < LONG + 5; t += 5) await go(Math.min(t, LONG));
+  const events = there ? JSON.parse(readFileSync(rest[1], 'utf8')) : await page.evaluate(() => film.log);
   if (mode === 'log') for (const [t, ...e] of events) { if (e[0] !== 'key') console.log(String(t).padStart(7), e.join('  ')); } else {
     writeFileSync(rest[1], JSON.stringify(events));
     const bytes = await page.evaluate(async ([events, long]) => {
       const { Noise } = await import('./sound.js'), a = new OfflineAudioContext(2, long * 48000, 48000), n = new Noise();
       n.on = true; n.build(a); n.wake = () => true; let at = 0; Object.defineProperty(n, 't', { get: () => at });
       n.key = () => n.puff(at, 0.035, { from: 2300 + Math.random() * 900, to: 1200, q: 2.2, loud: 0.13 }); n.press = () => n.puff(at, 0.03, { from: 3000, to: 1500, q: 2, loud: 0.3 });
+      // The blowers hum all the time. In the film they are farther away
+      const blow = n.blowers.bind(n); n.blowers = (k) => { const first = !n.hum; blow(k); if (first && n.hum) { const far = a.createGain(); far.gain.value = 0.4; n.hum.disconnect(); n.hum.connect(far).connect(n.main); } };
       n.dark = () => { [0.35, 0.6, 0.9].forEach((d) => { at += d === 0.35 ? d : 0.27; n.click(); }); n.blowers(0); n.hum?.gain.setTargetAtTime(0.0001, at, 0.7); };
       for (const [t, what, ...args] of events) { at = t; if (typeof n[what] === 'function' && what !== 'mumble') n[what](...args); }
       const b = await a.startRendering(), l = b.getChannelData(0), r = b.getChannelData(1); window.pcm = new Float32Array(l.length * 2); l.forEach((v, i) => { window.pcm[2 * i] = v; window.pcm[2 * i + 1] = r[i]; }); return window.pcm.byteLength;

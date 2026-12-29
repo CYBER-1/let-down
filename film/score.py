@@ -242,7 +242,7 @@ s = Page(8)
 p = Player(s, 0, .5, 0, .9)
 p.lead("G4 .5 A4 .5 Bb4 .5 G4 .5 A4 1.5 G4 .5 F4 1.2 E4 1.4 F4 3", "bells", 0, 12, .5, .95, .4)
 p.one("harp", 0, midi("C3"), 2, .4, .4); p.one("harp", 2, midi("F3"), 2, .4, .4); p.one("harp", 4, midi("C3"), 1.4, .4, .4); p.one("harp", 6.6, midi("F2"), 3, .45, .6); p.one("harp", 6.65, midi("C4"), 3, .35, .4); p.one("harp", 6.7, midi("A4"), 3, .35, .4)
-lay(out, s.sum(1.6), dark + 1.0)
+lay(out, s.sum(1.6), dark + 1.0, 1.55)
 
 out *= .5 / np.abs(out).max()
 sf.write(sys.argv[2], out, RATE)

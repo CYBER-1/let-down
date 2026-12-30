@@ -9,11 +9,11 @@ export class Blower {
   figures = new Map();
   start(wasm) { return load(wasm); }
 
-  // Sews one. It lies flat on the snow at first.
-  add({ id, design, lean = 0, flat = 2.2 }) {
+  // Sews one. It lies flat on the snow at first, unless it comes with air.
+  add({ id, design, lean = 0, flat = 2.2, air = 0 }) {
     const shape = figure(design), s = skin(shape), soft = new Soft(s, { tall: shape.top, lean });
-    soft.settle(0, flat);
-    this.figures.set(id, { soft, air: 0, want: 0, pace: 0.5, wind: Math.random() * 9 });
+    soft.settle(air, flat);
+    this.figures.set(id, { soft, air, want: air, pace: 0.5, wind: Math.random() * 9 });
     return { id, skin: { places: s.places, normals: s.normals, triangles: s.triangles }, ropes: soft.ropes, top: shape.top, now: this.look(id) };
   }
 

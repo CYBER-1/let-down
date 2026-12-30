@@ -37,3 +37,23 @@ export const socket = () => `<svg viewBox="0 0 240 130" aria-hidden="true" fill=
 
 // Bars from a date, for the corner of the box
 export const bars = (n) => { let x = 0, d = ''; for (const c of String(n)) for (const w of [1 + (c.charCodeAt(0) % 3), 1 + ((c.charCodeAt(0) * 7) % 2)]) { d += `M${x + w / 2} 0v30`; d = d.replace(/v30$/, `v30`); x += w + 1.6; } return `<svg viewBox="0 0 ${x.toFixed(1)} 30" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" stroke="${I}" stroke-width="1.700"/></svg>`; };
+
+// ---------------------------------------------------------------- what hangs and stands in the garage
+export const lamp = () => `<svg viewBox="0 0 200 150" aria-hidden="true" fill="none" stroke="${I}" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M100-40v98" stroke-width="5"/><path d="M88 58h24v14H88z" fill="#cfd6df"/><path d="M84 72h32c4 14 62 18 66 48H18c4-30 62-34 66-48z" fill="#0d8a4b"/><path d="M74 90c-16 6-30 12-34 20" stroke="#8fe0b4" stroke-width="5"/><path d="M76 120a24 20 0 0 0 48 0z" fill="#fff6cf"/><path d="M12 120h176"/></svg>`;
+
+// A coil of lights on its peg, all of them on
+export const coil = () => {
+  const c = ['#ff4b45', '#ffc21a', '#2fcf78', '#4aa3ff', '#ff6fc0']; let wire = '', bulbs = '';
+  for (let k = 0; k < 4; k++) wire += `<ellipse cx="${75 + (k - 1.5) * 5}" cy="${112 + k * 2}" rx="${44 - k * 3}" ry="${74 - k * 5}" transform="rotate(${(k - 1.5) * 5} 75 112)"/>`;
+  for (let i = 0; i < 17; i++) { const a = i * 2.39996, r = 0.78 + 0.26 * ((i * 7) % 5) / 4, x = 75 + 43 * r * Math.cos(a), y = 114 + 70 * r * Math.sin(a); bulbs += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(a * 57.3 + 90).toFixed(0)})" style="--late:${((i * 0.73) % 2.6).toFixed(2)}s;color:${c[i % 5]}"><circle r="15" class="halo"/><path d="M-4 7V2C-9-4-5-14 0-17 5-14 9-4 4 2v5z" fill="currentColor" stroke-width="2.500"/></g>`; }
+  return `<svg viewBox="0 0 150 210" aria-hidden="true" fill="none" stroke="${I}" stroke-linejoin="round" stroke-linecap="round"><g stroke-width="8">${wire}</g><g stroke="#1c7a4a" stroke-width="4">${wire}</g><path d="M75 26v22M66 26h18" stroke-width="7"/><path d="M75 28v18" stroke="#cfd6df" stroke-width="3"/>${bulbs}</svg>`;
+};
+
+// Where the snow shovel hangs, when it hangs there
+export const missing = () => `<svg viewBox="0 0 212 210" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round"><g stroke="#ffeccb" stroke-width="4" opacity=".9"><path d="M48 14h44c4 0 6 3 5 6l-7 14c-1 2-3 4-6 4H56c-3 0-5-2-6-4l-7-14c-1-3 1-6 5-6zM56 22h28l-3 7H59zM64 38h12v92h28c5 0 9 4 9 9v45c0 9-7 14-15 14H42c-8 0-15-5-15-14v-45c0-5 4-9 9-9h28z"/></g><g stroke="${I}"><path d="M55 48h30" stroke-width="7"/><path d="M56 48h28" stroke="#cfd6df" stroke-width="3"/><path d="M80 49 87 72" stroke-width="2.500"/><g transform="rotate(6 80 86)"><path d="M72 84 85 71h117v36H85L72 95z" fill="#fffaf0" stroke-width="3.500"/><circle cx="85" cy="89.500" r="3.500" fill="#7c5836" stroke-width="2.500"/><text x="95" y="96" class="hand">Gary has it.</text></g></g></svg>`;
+
+// The rake
+export const rake = () => { let teeth = ''; for (let i = 0; i < 9; i++) teeth += `M${50 + i * 6.25} 128 ${24 + i * 12.7} 184l-1 9`; return `<svg viewBox="0 0 150 210" aria-hidden="true" fill="none" stroke="${I}" stroke-linejoin="round" stroke-linecap="round"><path d="M75 6v118" stroke-width="14"/><path d="M75 7v116" stroke="#e3b06c" stroke-width="6"/><path d="${teeth}" stroke-width="9"/><path d="${teeth}" stroke="#2f9be0" stroke-width="3.500"/><path d="M36 160q39-9 78 0" stroke-width="9"/><path d="M36 160q39-9 78 0" stroke="#2f9be0" stroke-width="3.500"/><path d="M64 116h22l12 18H52z" fill="#e0262d" stroke-width="4"/><path d="M58 40h34" stroke-width="7"/><path d="M59 40h32" stroke="#cfd6df" stroke-width="3"/></svg>`; };
+
+// The carton with everything a lawn needs
+export const spares = () => `<svg viewBox="0 0 250 150" aria-hidden="true" fill="none" stroke="${I}" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M44 58 58 12M66 56 82 20M88 58l2-44" stroke-width="9"/><path d="M44 58 58 12M66 56 82 20M88 58l2-44" stroke="#cfd6df" stroke-width="3.500"/><path d="M122 58c-6-30 34-42 44-18s-14 30-18 20M136 58c0-18 16-22 20-12" stroke-width="9"/><path d="M122 58c-6-30 34-42 44-18s-14 30-18 20M136 58c0-18 16-22 20-12" stroke="#ff9a2e" stroke-width="4"/><path d="M22 56 4 32l34-4 14 26M196 56l28-24 22 14-26 20" fill="#a8794a"/><path d="M22 56h176v86H22z" fill="#c99a63"/><path d="M198 56l24-10v82l-24 14z" fill="#a8794a"/><path d="M40 78h140v44H40z" fill="#fffaf0" stroke-width="3.500"/><text x="110" y="107" text-anchor="middle" class="hand">stakes, rope, tape</text></svg>`;

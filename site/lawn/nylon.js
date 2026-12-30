@@ -2,7 +2,7 @@
 // Panels, seams and prints are not a texture. The shader knows the balls, bones, rings and blocks the figure was sewn
 // from and works out for every dot which panel it lies on, so edges stay sharp at any size.
 
-import { program, texture, buffer, linear, NOISE, TAME } from './gl.js';
+import { program, texture, buffer as make, linear, NOISE, TAME } from './gl.js';
 import { distance, rotation } from '../figure/shape.js';
 import { face } from './face.js';
 
@@ -140,7 +140,7 @@ export class Nylon {
 
   // shape: from figure(). skin: from skin(). Gives back what draw() needs.
   figure(shape, skin) {
-    const { gl } = this, all = [...shape.parts, ...shape.paints], np = shape.parts.length, nv = skin.places.length / 3;
+    const { gl } = this, own = [], buffer = (...a) => own[own.push(make(...a)) - 1], all = [...shape.parts, ...shape.paints], np = shape.parts.length, nv = skin.places.length / 3;
     const table = new Float32Array(all.length * 28);
     all.forEach((o, y) => table.set([...o.a, o.type, ...o.b, o.ra, ...linear(o.colour), o.rb, ...linear(o.second), o.pattern, ...(o.turn ? rotation(o.turn) : [1, 0, 0, 0, 1, 0, 0, 0, 1]).reduce((r, v, i) => (r.push(v), i % 3 === 2 && r.push(i === 2 ? +!!o.face : 0), r), [])], y * 28));
     const near = new Uint8Array(nv * 4).fill(255), paint = new Uint8Array(nv * 4).fill(255);
@@ -161,8 +161,11 @@ export class Nylon {
     const drawn = face(shape.head), print = texture(gl, { width: drawn.width, height: drawn.height, data: drawn, inner: gl.SRGB8_ALPHA8, mips: true });
     // The lamps hang on the points of the skin around them
     const lamps = shape.lamps.map((l) => { const d = Array.from({ length: nv }, (_, v) => [Math.hypot(skin.places[3 * v] - l[0], skin.places[3 * v + 1] - l[1], skin.places[3 * v + 2] - l[2]), v]).sort((p, q) => p[0] - q[0]); return d.filter((_, i) => i % 5 === 0).slice(0, 60).map(([, v]) => v); });
-    return { vao, place, normal, slack, parts, print, lamps, count: skin.triangles.length, head: [...shape.head.at, shape.head.r], colour: glow(shape) };
+    return { vao, own, place, normal, slack, parts, print, lamps, count: skin.triangles.length, head: [...shape.head.at, shape.head.r], colour: glow(shape) };
   }
+
+  // Gives back what a figure held on the graphics card
+  drop(f) { const { gl } = this; gl.deleteVertexArray(f.vao); f.own.forEach((b) => gl.deleteBuffer(b)); gl.deleteTexture(f.parts); gl.deleteTexture(f.print); }
 
   // places, normals, slack: the numbers from the physics
   move(f, places, normals, slack) {

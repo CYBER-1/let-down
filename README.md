@@ -19,7 +19,7 @@ You type what you said: "I told Dad I'd fix his printer by Sunday." Seven feet o
   wind. "Bought the roller, seven dollars" is two steps on the foot pump, and you step on it.
 - **Write to them.** Gary drafts two or three plain sentences. You change them and send them yourself.
 - **Let them down gently.** You can't do it after all. Gary writes an honest letter, you send it, then you pull the plug.
-- **Kept.** The box is packed and goes on a shelf in the garage.
+- **Kept.** The box is packed and goes on a shelf in the garage, with a photo of the figure on it. Turn it around to read how it went.
 
 Neighbors who open `/neighbors` see who stands on your lawn, not what they're owed.
 

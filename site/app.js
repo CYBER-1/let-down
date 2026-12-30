@@ -4,7 +4,7 @@ import { airAt, stance, daysDown, DAY } from './air.js';
 import { Yard } from './lawn/yard.js';
 import { Plain } from './lawn/plain.js';
 import { Noise } from './sound.js';
-import { ART, burst, gauge, bellows, socket, bars } from './art.js';
+import { ART, burst, gauge, bellows, socket, bars, lamp, coil, missing, rake, spares } from './art.js';
 
 const $ = (s, from = document) => from.querySelector(s), body = document.body, q = new URLSearchParams(location.search);
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), small = matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)');
@@ -121,7 +121,7 @@ const room = () => (small.matches ? [0, 0.12, 0.78, 0.45] : innerHeight < 560 ? 
 // On a phone Gary looks over the edge of whatever is open
 new ResizeObserver((l) => { for (const e of l) if (!e.target.hidden && e.target.offsetHeight) body.style.setProperty('--sheet', `${e.target.offsetHeight}px`); }).observe($('#box'));
 new ResizeObserver((l) => { for (const e of l) if (!e.target.hidden && e.target.offsetHeight) body.style.setProperty('--sheet', `${e.target.offsetHeight}px`); }).observe($('#board'));
-function show(which) { for (const k of ['box', 'board', 'garage']) $(`#${k}`).hidden = k !== which; panel = which; body.classList.toggle('near', which === 'box'); body.classList.toggle('walking', which === 'board'); }
+function show(which) { if (which !== 'garage' && yard.away) { yard.away = false; yard.size(innerWidth, innerHeight); yard.tick(0.001); } for (const k of ['box', 'board', 'garage']) $(`#${k}`).hidden = k !== which; panel = which; body.classList.toggle('near', which === 'box'); body.classList.toggle('walking', which === 'board'); }
 
 function open(id, { quiet = false } = {}) {
   const p = promise(id); if (!p || !yard.stands.get(id)) return;
@@ -309,11 +309,32 @@ async function walk() {
 }
 
 // ---------------------------------------------------------------- the garage, the small print
+const photos = new Map();   // what is printed on the boxes, by promise
+function packed(p, i, told) {
+  const word = told ? 'Told them' : 'Kept', did = p.story.filter((s) => s.said || s.what === 'let down').slice(-3), picture = photos.get(p.id) ?? el('canvas', { width: 432, height: 324 });
+  const b = el(`button.kept${told ? '.told' : ''}`, { style: `--tilt:${[-1, 0.7, 0, 1.1, -0.5][i % 5]}deg`, 'aria-expanded': 'false', onclick: () => turn(b) },
+    el('span.side', {}, el('b', {}, p.who), el('span.picture', {}, picture, el('i', { html: burst(14, 0.84, told ? '#cfd6ea' : '#ffd23e') }, el('span', {}, told ? 'Told' : 'Kept'))), el('em', {}, p.what), el('small', {}, `${word} ${date(p.over)}`)),
+    el('span.side.back', {}, el('b', {}, 'How it went'), did.map((s) => el('span.did', {}, el('time', {}, date(s.t)), s.said, s.line && el('q', {}, s.line))), el('span.code', { html: bars(p.over) })));
+  return el('li', {}, b, p.box && el('a.edge', { href: p.box, target: '_blank', rel: 'noopener' }, 'The box in Box'));
+}
+async function turn(b) {
+  const around = !b.classList.contains('around'), still = calm.matches; noise.paper();
+  if (!still) await b.animate([{ scale: '1 1', translate: '0 0' }, { scale: '.04 1.02', translate: '0 -14px' }], { duration: 150, easing: 'ease-in' }).finished;
+  b.classList.toggle('around', around); b.setAttribute('aria-expanded', around);
+  if (!still) b.animate([{ scale: '.04 1.02', translate: '0 -14px' }, { scale: '1.03 .99', translate: '0 -4px', offset: 0.7 }, { scale: '1 1', translate: '0 0' }], { duration: 280, easing: 'ease-out' }).finished.then(noise.thump.bind(noise));
+}
+// The pictures are taken behind the shut door, one after the other
+async function print(boxes) {
+  if (!yard.photo) return;
+  await sleep(calm.matches ? 0.05 : 0.55); if (panel !== 'garage') return; yard.away = true;
+  for (const [i, [p, b, told]] of boxes.entries()) { if (photos.has(p.id)) continue; const c = $('canvas', b); if (panel !== 'garage' || !c.isConnected || !(await yard.photo(p.design, c, { air: told ? 0 : 1, turn: [0.18, -0.16, 0.1, -0.22, 0.14][i % 5] }))) return; photos.set(p.id, c); c.className = 'taken'; }
+}
 function garage() {
-  const tilt = (i) => `--tilt:${[-1.2, 0.8, 0, 1.4, -0.6][i % 5]}deg`, box = (p, i, told) => el('li', {}, el(`div.kept${told ? '.told' : ''}`, { style: tilt(i) }, el('span', {}, el('b', {}, p.who), el('em', {}, p.what), el('small', {}, `${told ? 'Told them' : 'Kept'} ${date(p.over)}`, p.box && [el('br'), el('a', { href: p.box, target: '_blank', rel: 'noopener' }, 'The box in Box')]))));
-  const g = $('#garage'); g.replaceChildren(el('h2', { tabindex: '-1' }, 'The garage'), el('p', {}, lawn.garage.length ? `${some(lawn.garage.length, 'promise')} kept, and back in the box.` : 'Empty. A promise you keep goes back in its box, and the box goes here.'), closer(() => { show(near ? 'box' : null); noise.roll(); $('#to-garage').focus(); }),
-    lawn.garage.length ? el('ul.shelf', {}, lawn.garage.map((p, i) => box(p, i))) : '', lawn.down.length ? el('h3', {}, 'Let down, and told so') : '', lawn.down.length ? el('ul.shelf', {}, lawn.down.map((p, i) => box(p, i, true))) : '');
-  show('garage'); noise.roll(); $('h2', g).focus();
+  const g = $('#garage'), kept = lawn.garage.map((p, i) => [p, packed(p, i)]), down = lawn.down.map((p, i) => [p, packed(p, i, true), true]);
+  g.replaceChildren(el('div.lamp', { html: lamp() }), el('h2', { tabindex: '-1' }, 'The garage'), el('p', {}, kept.length ? `${some(kept.length, 'promise')} kept, and back in the box. Turn one around to read how it went.` : 'Empty. A promise you keep goes back in its box, and the box goes here.'), closer(() => { show(near ? 'box' : null); noise.roll(); $('#to-garage').focus(); }),
+    el('ul.shelf', {}, kept.map((k) => k[1]), el('li.wall', { 'aria-hidden': 'true' }, el('div', {}, [missing, coil, rake].map((d) => el('div', { html: d() }))))), down.length ? el('h3', {}, 'Let down, and told so') : '', down.length ? el('ul.shelf', {}, down.map((d) => d[1])) : '',
+    el('div.floor', { 'aria-hidden': 'true' }, el('div', { html: spares() }), el('div', { html: bellows() })));
+  g.scrollTop = 0; show('garage'); noise.roll(); $('h2', g).focus(); print([...kept, ...down]).catch((e) => console.warn(e.message));
 }
 function about() {
   const d = $('#about'); d.replaceChildren(el('h2', {}, 'How this works'), el('p', {}, 'Everybody you promised something stands on your front lawn. A promise with a day loses air until that day, then falls on its face. A promise without a day loses half its air every week. Only what you really do puts air back.'),

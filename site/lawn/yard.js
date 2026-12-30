@@ -37,6 +37,14 @@ export class Yard {
     s.now = out; s.fresh = true;
   }
 
+  // Has somebody sewn, by the worker with the least to do, who is then known as s.man
+  sew(s, job) {
+    if (!this.crew.length) return this.self.add(job);
+    const man = (s.man = this.crew.reduce((a, b) => (b.load < a.load ? b : a))); man.load++;
+    return new Promise((ok) => { man.wait.set(job.id, ok); man.w.postMessage({ do: 'add', ...job }); });
+  }
+  unpick(id, man) { if (man) { man.load--; man.spare.delete(id); man.w.postMessage({ do: 'drop', id }); } else this.self?.drop(id); }
+
   // Puts somebody on the lawn, lying flat. Comes back when they are sewn.
   async add(id, design, { spot, air = 0, dust = 0 } = {}) {
     if (this.stands.has(id)) return this.stands.get(id);
@@ -44,16 +52,26 @@ export class Yard {
     this.spots[k] = id;
     const [x, z] = PLACES[k], turn = Math.atan2(-x * 0.45, 9) + ((k * 37) % 7 - 3) * 0.02, s = { id, spot: k, at: [x, z, turn], light: 0, lamp: 0, dust, high: 0.2, mark: 0, ropes: [], air: 0, want: air };
     this.stands.set(id, s);
-    const job = { id, design, lean: ((k * 53) % 9 - 4) * 0.07 };
-    let r;
-    if (this.crew.length) { const man = this.crew.reduce((a, b) => (b.load < a.load ? b : a)); man.load++; s.man = man; r = await new Promise((ok) => { man.wait.set(id, ok); man.w.postMessage({ do: 'add', ...job }); }); } else r = this.self.add(job);
-    if (!this.stands.has(id)) return null;
+    const r = await this.sew(s, { id, design, lean: ((k * 53) % 9 - 4) * 0.07 });
+    if (this.stands.get(id) !== s) return null;
     s.figure = this.scene.nylon.figure(figure(design), r.skin); s.tie = r.ropes; s.top = r.top; s.now = r.now; s.fresh = true;
     this.settle(s);
     return s;
   }
 
-  remove(id) { const s = this.stands.get(id); if (!s) return; this.spots[s.spot] = null; this.stands.delete(id); if (s.man) { s.man.load--; s.man.spare.delete(id); s.man.w.postMessage({ do: 'drop', id }); } else this.self?.drop(id); }
+  remove(id) { const s = this.stands.get(id); if (!s) return; this.spots[s.spot] = null; this.stands.delete(id); this.unpick(id, s.man); if (s.figure) this.scene.nylon.drop(s.figure); }
+
+  // The picture on a box: one figure alone before the house. It is drawn on the lawn's own canvas and copied from there
+  // to `to`, so only while the garage is shut (`away`) and nobody sees the lawn.
+  async photo(design, to, { air = 1, turn = 0 } = {}) {
+    const id = `photo ${(this.shots = (this.shots ?? 0) + 1)}`, s = { at: [0, 0.7, turn], light: 1, dust: 0, fresh: true }, r = await this.sew(s, { id, design, air, flat: air ? 1.4 : 2.4 }), { scene } = this, h = scene.house, near = h.near;
+    this.unpick(id, s.man); if (!this.away) return false;
+    s.figure = scene.nylon.figure(figure(design), r.skin); s.tie = r.ropes; s.now = r.now; this.settle(s); scene.size((2 * to.width) / scene.dots, (2 * to.height) / scene.dots); h.near = 0.8;
+    const tall = air ? Math.max(2.35, s.high) + 0.3 : 1.3, far = tall / 2 / Math.tan(0.23);
+    scene.aim([0.25, air ? 1.15 : 1.2, 0.8 + far], [0, air ? tall / 2 - 0.12 : 0.18, 0.8], 0.46); scene.draw({ stands: [s], time: 3 + this.shots, wind: this.breeze });
+    const g = to.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(scene.canvas, 0, 0, to.width, to.height); scene.nylon.drop(s.figure); h.near = near;
+    return true;
+  }
 
   // want: how much air. pace: how fast, in air a second
   air(id, want, pace = 0.42) { const s = this.stands.get(id); if (!s) return; s.want = want; this.send(s, { do: 'tell', id, want, pace }); }
@@ -109,7 +127,7 @@ export class Yard {
     // Tall windows: the camera's angle counts for the narrow side in scene.aim, close views for the height
     const tall = this.aspect < 1, fov = this.near && tall ? 2 * Math.atan(Math.tan(a.fov / 2) * this.aspect) : a.fov;
     this.scene.aim([ex, ey, a.z], [a.tx, a.ty, a.tz], fov);
-    if (draw) this.scene.draw({ stands: list, time: this.time, wind: this.breeze, open: this.open ?? 1 });
+    if (draw && !this.away) this.scene.draw({ stands: list, time: this.time, wind: this.breeze, open: this.open ?? 1 });
   }
 
   // Who is under this point of the window? Gives { id, at: point on the figure, to: direction }

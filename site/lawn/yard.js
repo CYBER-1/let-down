@@ -61,14 +61,19 @@ export class Yard {
 
   remove(id) { const s = this.stands.get(id); if (!s) return; this.spots[s.spot] = null; this.stands.delete(id); this.unpick(id, s.man); if (s.figure) this.scene.nylon.drop(s.figure); }
 
-  // The picture on a box: one figure alone before the house. It is drawn on the lawn's own canvas and copied from there
-  // to `to`, so only while the garage is shut (`away`) and nobody sees the lawn.
-  async photo(design, to, { air = 1, turn = 0 } = {}) {
-    const id = `photo ${(this.shots = (this.shots ?? 0) + 1)}`, s = { at: [0, 0.7, turn], light: 1, dust: 0, fresh: true }, r = await this.sew(s, { id, design, air, flat: air ? 1.4 : 2.4 }), { scene } = this, h = scene.house, near = h.near;
-    this.unpick(id, s.man); if (!this.away) return false;
-    s.figure = scene.nylon.figure(figure(design), r.skin); s.tie = r.ropes; s.now = r.now; this.settle(s); scene.size((2 * to.width) / scene.dots, (2 * to.height) / scene.dots); h.near = 0.8;
+  // For the picture on a box: has a figure sewn that is not for the lawn, with or without air
+  async pose(design, air = 1) {
+    const id = `pose ${(this.poses = (this.poses ?? 0) + 1)}`, s = {}, r = await this.sew(s, { id, design, air, flat: air ? 1.4 : 2.4 });
+    this.unpick(id, s.man); return { ...r, design, air };
+  }
+  // The picture: this figure alone before the house. It is drawn on the lawn's own canvas and copied from there to `to`,
+  // so only while the garage is shut (`away`) and nobody sees the lawn.
+  photo({ design, air, skin, ropes, now }, to, turn = 0) {
+    if (!this.away) return false;
+    const { scene } = this, h = scene.house, near = h.near, s = { figure: scene.nylon.figure(figure(design), skin), at: [0, 0.7, turn], light: 1, dust: 0, tie: ropes, now, fresh: true };
+    this.settle(s); scene.size((2 * to.width) / scene.dots, (2 * to.height) / scene.dots); h.near = 0.8;
     const tall = air ? Math.max(2.35, s.high) + 0.3 : 1.3, far = tall / 2 / Math.tan(0.23);
-    scene.aim([0.25, air ? 1.15 : 1.2, 0.8 + far], [0, air ? tall / 2 - 0.12 : 0.18, 0.8], 0.46); scene.draw({ stands: [s], time: 3 + this.shots, wind: this.breeze });
+    scene.aim([0.25, air ? 1.15 : 1.2, 0.8 + far], [0, air ? tall / 2 - 0.12 : 0.18, 0.8], 0.46); scene.draw({ stands: [s], time: 3 + this.poses, wind: this.breeze });
     const g = to.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(scene.canvas, 0, 0, to.width, to.height); scene.nylon.drop(s.figure); h.near = near;
     return true;
   }

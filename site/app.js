@@ -323,11 +323,14 @@ async function turn(b) {
   b.classList.toggle('around', around); b.setAttribute('aria-expanded', around);
   if (!still) b.animate([{ scale: '.04 1.02', translate: '0 -14px' }, { scale: '1.03 .99', translate: '0 -4px', offset: 0.7 }, { scale: '1 1', translate: '0 0' }], { duration: 280, easing: 'ease-out' }).finished.then(noise.thump.bind(noise));
 }
-// The pictures are taken behind the shut door, one after the other
+// The pictures are taken behind the shut door, one after the other. The next few figures are being sewn meanwhile
 async function print(boxes) {
-  if (!yard.photo) return;
+  if (!yard.pose) return;
+  const todo = boxes.filter(([p]) => !photos.has(p.id)), sewn = [], sew = (i) => (sewn[i] ??= todo[i] && yard.pose(todo[i][0].design, todo[i][2] ? 0 : 1)), ahead = Math.max(1, yard.crew.length);
+  if (!todo.length) return;
+  for (let i = 0; i < ahead; i++) sew(i);
   await sleep(calm.matches ? 0.05 : 0.55); if (panel !== 'garage') return; yard.away = true;
-  for (const [i, [p, b, told]] of boxes.entries()) { if (photos.has(p.id)) continue; const c = $('canvas', b); if (panel !== 'garage' || !c.isConnected || !(await yard.photo(p.design, c, { air: told ? 0 : 1, turn: [0.18, -0.16, 0.1, -0.22, 0.14][i % 5] }))) return; photos.set(p.id, c); c.className = 'taken'; }
+  for (const [i, [p, b]] of todo.entries()) { sew(i + ahead); const pose = await sew(i), c = $('canvas', b); if (panel !== 'garage' || !c.isConnected || !yard.photo(pose, c, [0.18, -0.16, 0.1, -0.22, 0.14][i % 5])) return; photos.set(p.id, c); c.className = 'taken'; await sleep(0.03); }
 }
 function garage() {
   const g = $('#garage'), kept = lawn.garage.map((p, i) => [p, packed(p, i)]), down = lawn.down.map((p, i) => [p, packed(p, i, true), true]);

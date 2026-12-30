@@ -125,7 +125,7 @@ export function lawn({ data = process.env.LETDOWN_DATA ?? join(HERE, 'data'), zo
   function file(req, res, path) {
     const at = normalize(join(SITE, path));
     if (!at.startsWith(SITE) || !existsSync(at) || !statSync(at).isFile()) throw bad(404, 'Nothing here but snow.');
-    const s = statSync(at), tag = `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`, head = { 'content-type': TYPES[extname(at)] ?? 'application/octet-stream', etag: tag, 'cache-control': extname(at) === '.html' ? 'no-cache' : 'public, max-age=3600', ...SAFE };
+    const s = statSync(at), tag = `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`, head = { 'content-type': TYPES[extname(at)] ?? 'application/octet-stream', etag: tag, 'cache-control': ['.html', '.js', '.css'].includes(extname(at)) ? 'no-cache' : 'public, max-age=3600', ...SAFE };
     if (req.headers['if-none-match'] === tag) return res.writeHead(304, head).end();
     res.writeHead(200, { ...head, 'content-length': s.size });
     if (req.method === 'HEAD') return res.end();
